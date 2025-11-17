@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>說明中心</title>
+    <?!= include('common'); ?>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>說明中心</h1>
+            <button onclick="goBack()" class="btn btn-secondary">返回</button>
+        </div>
+
+        <div class="help-content">
+            <div class="help-navigation">
+                <div class="nav-section">
+                    <h3>使用者手冊</h3>
+                    <ul>
+                        <li><a href="#" onclick="openManual('requester')">需求單位手冊</a></li>
+                        <li><a href="#" onclick="openManual('developer')">開發單位手冊</a></li>
+                        <li><a href="#" onclick="openManual('operations')">維運單位手冊</a></li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <h3>快速指南</h3>
+                    <ul>
+                        <li><a href="#" onclick="showQuickGuide('submit-request')">如何提交需求</a></li>
+                        <li><a href="#" onclick="showQuickGuide('track-status')">如何追蹤狀態</a></li>
+                        <li><a href="#" onclick="showQuickGuide('uat-testing')">如何進行 UAT</a></li>
+                        <li><a href="#" onclick="showQuickGuide('system-deployment')">如何執行上線</a></li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <h3>常見問題</h3>
+                    <ul>
+                        <li><a href="#" onclick="showFAQ('general')">一般問題</a></li>
+                        <li><a href="#" onclick="showFAQ('technical')">技術問題</a></li>
+                        <li><a href="#" onclick="showFAQ('process')">流程問題</a></li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <h3>系統資訊</h3>
+                    <ul>
+                        <li><a href="#" onclick="showSystemInfo()">系統狀態</a></li>
+                        <li><a href="#" onclick="showContactInfo()">聯絡資訊</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="help-main-content" id="mainContent">
+                <div class="welcome-section">
+                    <h2>歡迎使用系統開發流程電子化平台</h2>
+                    <p>本系統將傳統的紙本開發流程完全電子化，提供更高效、透明的需求管理和開發追蹤功能。</p>
+                    
+                    <div class="feature-highlights">
+                        <div class="feature-card">
+                            <h4>電子化表單</h4>
+                            <p>取代紙本表單，提供線上填寫和提交功能</p>
+                        </div>
+                        <div class="feature-card">
+                            <h4>即時狀態追蹤</h4>
+                            <p>隨時查看需求處理進度和狀態變更</p>
+                        </div>
+                        <div class="feature-card">
+                            <h4>角色權限管理</h4>
+                            <p>根據使用者角色提供對應的功能和權限</p>
+                        </div>
+                        <div class="feature-card">
+                            <h4>完整審計軌跡</h4>
+                            <p>記錄所有操作歷程，確保流程透明</p>
+                        </div>
+                    </div>
+                    
+                    <div class="getting-started">
+                        <h3>開始使用</h3>
+                        <p>請根據您的角色選擇對應的使用者手冊：</p>
+                        <div class="role-buttons">
+                            <button class="btn btn-primary" onclick="openManual('requester')">
+                                需求單位使用者
+                            </button>
+                            <button class="btn btn-success" onclick="openManual('developer')">
+                                開發單位使用者
+                            </button>
+                            <button class="btn btn-warning" onclick="openManual('operations')">
+                                維運單位使用者
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goBack() {
+            google.script.host.close();
+        }
+        
+        function openManual(role) {
+            const manualUrls = {
+                'requester': 'user-manual-requester.html',
+                'developer': 'user-manual-developer.html',
+                'operations': 'user-manual-operations.html'
+            };
+            
+            if (manualUrls[role]) {
+                google.script.run
+                    .withSuccessHandler(() => {})
+                    .withFailureHandler(showError)
+                    .openUserManual(role);
+            }
+        }
+        
+        function showQuickGuide(guide) {
+            const guides = {
+                'submit-request': {
+                    title: '如何提交開發需求',
+                    content: `
+                        <h3>提交開發需求步驟</h3>
+                        <ol>
+                            <li>登入系統後，點擊「新增開發需求」</li>
+                            <li>填寫完整的需求申請表單</li>
+                            <li>檢查資料無誤後提交</li>
+                            <li>記錄系統產生的需求 ID</li>
+                        </ol>
+                        <div class="tip">
+                            <strong>提示：</strong>請詳細描述需求內容，包含功能說明、預期效果、使用者情境等，有助於開發單位準確評估。
+                        </div>
+                    `
+                },
+                'track-status': {
+                    title: '如何追蹤申請狀態',
+                    content: `
+                        <h3>狀態追蹤方法</h3>
+                        <ol>
+                            <li>點擊「我的申請」查看所有需求</li>
+                            <li>使用篩選功能依狀態分類</li>
+                            <li>點擊需求項目查看詳細資訊</li>
+                            <li>查看狀態變更歷程和相關記錄</li>
+                        </ol>
+                        <div class="status-legend">
+                            <h4>狀態說明：</h4>
+                            <ul>
+                                <li><span class="status-badge evaluating">評估中</span> - 開發單位正在評估</li>
+                                <li><span class="status-badge developing">開發中</span> - 正在進行開發</li>
+                                <li><span class="status-badge testing">開發測試完成</span> - 可進行 UAT</li>
+                                <li><span class="status-badge deployed">已上線</span> - 可進行最終確認</li>
+                            </ul>
+                        </div>
+                    `
+                },
+                'uat-testing': {
+                    title: '如何進行 UAT 測試',
+                    content: `
+                        <h3>UAT 測試流程</h3>
+                        <ol>
+                            <li>當狀態變為「開發測試完成」時開始</li>
+                            <li>點擊「進行 UAT 測試」進入測試頁面</li>
+                            <li>仔細測試所有相關功能</li>
+                            <li>填寫測試記錄表單</li>
+                            <li>選擇測試結果：通過或失敗</li>
+                        </ol>
+                        <div class="warning">
+                            <strong>重要：</strong>UAT 測試是確保功能符合需求的關鍵步驟，請務必仔細測試所有功能點。
+                        </div>
+                    `
+                },
+                'system-deployment': {
+                    title: '如何執行系統上線',
+                    content: `
+                        <h3>系統上線流程</h3>
+                        <ol>
+                            <li>在「待上線清單」中查看 UAT 完成的需求</li>
+                            <li>檢查上線前置條件</li>
+                            <li>準備部署計畫和回滾方案</li>
+                            <li>執行系統部署作業</li>
+                            <li>進行上線後驗證</li>
+                            <li>更新狀態為「已上線」</li>
+                        </ol>
+                        <div class="tip">
+                            <strong>建議：</strong>在維護視窗內進行部署，並準備完整的回滾計畫。
+                        </div>
+                    `
+                }
+            };
+            
+            if (guides[guide]) {
+                document.getElementById('mainContent').innerHTML = guides[guide].content;
+            }
+        }
+        
+        function showFAQ(category) {
+            const faqs = {
+                'general': {
+                    title: '一般問題',
+                    items: [
+                        {
+                            q: '如何重設密碼？',
+                            a: '本系統使用 Google 帳號登入，請透過 Google 帳號管理頁面重設密碼。'
+                        },
+                        {
+                            q: '忘記需求 ID 怎麼辦？',
+                            a: '可以在「我的申請」頁面查看所有提交的需求及其 ID。'
+                        },
+                        {
+                            q: '可以修改已提交的需求嗎？',
+                            a: '已提交的需求無法直接修改，如需變更請聯絡開發單位或重新提交需求。'
+                        }
+                    ]
+                },
+                'technical': {
+                    title: '技術問題',
+                    items: [
+                        {
+                            q: '系統支援哪些瀏覽器？',
+                            a: '建議使用 Chrome、Firefox、Safari 或 Edge 的最新版本。'
+                        },
+                        {
+                            q: '上傳檔案有大小限制嗎？',
+                            a: '單一檔案大小限制為 10MB，支援常見的文件格式。'
+                        },
+                        {
+                            q: '系統回應很慢怎麼辦？',
+                            a: '請檢查網路連線，清除瀏覽器快取，或聯絡系統管理員。'
+                        }
+                    ]
+                },
+                'process': {
+                    title: '流程問題',
+                    items: [
+                        {
+                            q: '需求評估需要多長時間？',
+                            a: '通常 3-5 個工作天，複雜需求可能需要更長時間。'
+                        },
+                        {
+                            q: 'UAT 測試失敗後會怎樣？',
+                            a: '狀態會回到「開發中」，開發單位會根據回饋進行修正。'
+                        },
+                        {
+                            q: '可以取消已提交的需求嗎？',
+                            a: '請聯絡開發單位或系統管理員協助處理。'
+                        }
+                    ]
+                }
+            };
+            
+            if (faqs[category]) {
+                let content = `<h2>${faqs[category].title}</h2>`;
+                faqs[category].items.forEach(item => {
+                    content += `
+                        <div class="faq-item">
+                            <h4>Q: ${item.q}</h4>
+                            <p>A: ${item.a}</p>
+                        </div>
+                    `;
+                });
+                document.getElementById('mainContent').innerHTML = content;
+            }
+        }
+        
+        function showSystemInfo() {
+            const content = `
+                <h2>系統資訊</h2>
+                <div class="system-info">
+                    <div class="info-card">
+                        <h4>系統狀態</h4>
+                        <p><span class="status-indicator online"></span> 正常運作</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>最後更新</h4>
+                        <p>${new Date().toLocaleDateString('zh-TW')}</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>版本資訊</h4>
+                        <p>v1.0.0</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('mainContent').innerHTML = content;
+        }
+        
+        function showContactInfo() {
+            const content = `
+                <h2>聯絡資訊</h2>
+                <div class="contact-info">
+                    <div class="contact-section">
+                        <h4>系統管理員</h4>
+                        <p>負責系統維護和技術支援</p>
+                        <p>Email: admin@company.com</p>
+                    </div>
+                    <div class="contact-section">
+                        <h4>開發單位</h4>
+                        <p>負責需求評估和系統開發</p>
+                        <p>Email: dev@company.com</p>
+                    </div>
+                    <div class="contact-section">
+                        <h4>維運單位</h4>
+                        <p>負責系統部署和維運</p>
+                        <p>Email: ops@company.com</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('mainContent').innerHTML = content;
+        }
+        
+        function showError(error) {
+            alert('發生錯誤：' + error.message);
+        }
+    </script>
+
+    <style>
+        .help-content {
+            display: flex;
+            max-width: 1200px;
+            margin: 0 auto;
+            gap: 20px;
+        }
+        
+        .help-navigation {
+            width: 250px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            height: fit-content;
+        }
+        
+        .nav-section {
+            margin-bottom: 25px;
+        }
+        
+        .nav-section h3 {
+            color: #495057;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .nav-section ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .nav-section li {
+            margin-bottom: 8px;
+        }
+        
+        .nav-section a {
+            color: #007bff;
+            text-decoration: none;
+            padding: 5px 10px;
+            display: block;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+        
+        .nav-section a:hover {
+            background-color: #e9ecef;
+        }
+        
+        .help-main-content {
+            flex: 1;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .feature-highlights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .feature-card {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .feature-card h4 {
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+        
+        .getting-started {
+            margin-top: 40px;
+            padding: 20px;
+            background: #e9ecef;
+            border-radius: 8px;
+        }
+        
+        .role-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .tip, .warning {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        
+        .tip {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        .status-legend ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .status-badge.evaluating { background: #ffc107; color: #212529; }
+        .status-badge.developing { background: #17a2b8; color: white; }
+        .status-badge.testing { background: #28a745; color: white; }
+        .status-badge.deployed { background: #fd7e14; color: white; }
+        
+        .faq-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .faq-item h4 {
+            color: #007bff;
+            margin-bottom: 8px;
+        }
+        
+        .system-info, .contact-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .info-card, .contact-section {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-indicator.online {
+            background: #28a745;
+        }
+        
+        @media (max-width: 768px) {
+            .help-content {
+                flex-direction: column;
+            }
+            
+            .help-navigation {
+                width: 100%;
+            }
+            
+            .role-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>待評估需求儀表板</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4285f4;
+            --warning-color: #ffc107;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--warning-color), #ffb347);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            padding: 1.5rem;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .request-card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 1rem;
+            transition: var(--transition);
+        }
+
+        .request-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        .priority-badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .priority-high {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .priority-medium {
+            background-color: var(--warning-color);
+            color: black;
+        }
+
+        .priority-low {
+            background-color: var(--info-color);
+            color: white;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .filter-section {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .btn-action {
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .request-meta {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .request-description {
+            max-height: 3rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-header {
+                padding: 1rem 0;
+            }
+            
+            .stats-number {
+                font-size: 2rem;
+            }
+            
+            .btn-action {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 導航列 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#" onclick="goHome()">
+                <i class="bi bi-gear-fill me-2"></i>系統開發流程電子化
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="#" onclick="goHome()">
+                    <i class="bi bi-house me-1"></i>返回首頁
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 儀表板標題 -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2">
+                        <i class="bi bi-clipboard-check me-3"></i>待評估需求儀表板
+                    </h1>
+                    <p class="mb-0 opacity-75">管理和評估待處理的開發需求</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <button class="btn btn-light btn-lg" onclick="refreshDashboard()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>重新整理
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 統計資訊 -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-warning" id="totalPendingCount">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-clock me-1"></i>待評估總數
+                    </h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-danger" id="highPriorityCount">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-exclamation-triangle me-1"></i>高優先級
+                    </h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-info" id="avgWaitingDays">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-calendar me-1"></i>平均等待天數
+                    </h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-success" id="todaySubmitted">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-calendar-plus me-1"></i>今日新增
+                    </h6>
+                </div>
+            </div>
+        </div>
+
+        <!-- 篩選和搜尋 -->
+        <div class="filter-section">
+            <div class="row align-items-end">
+                <div class="col-md-3">
+                    <label for="priorityFilter" class="form-label">優先級篩選</label>
+                    <select class="form-select" id="priorityFilter" onchange="applyFilters()">
+                        <option value="">全部優先級</option>
+                        <option value="高">高優先級</option>
+                        <option value="中">中優先級</option>
+                        <option value="低">低優先級</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="dateFilter" class="form-label">提交日期</label>
+                    <select class="form-select" id="dateFilter" onchange="applyFilters()">
+                        <option value="">全部日期</option>
+                        <option value="today">今天</option>
+                        <option value="week">本週</option>
+                        <option value="month">本月</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="searchInput" class="form-label">搜尋需求</label>
+                    <input type="text" class="form-control" id="searchInput" 
+                           placeholder="搜尋需求標題或申請人..." 
+                           onkeyup="applyFilters()">
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                        <i class="bi bi-x-circle me-1"></i>清除篩選
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 載入中指示器 -->
+        <div id="loadingSpinner" class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">載入中...</span>
+            </div>
+            <p class="mt-2">載入待評估需求中...</p>
+        </div>
+
+        <!-- 錯誤訊息 -->
+        <div id="errorAlert" class="alert alert-danger" style="display: none;" role="alert">
+            <strong>錯誤！</strong> <span id="errorMessage"></span>
+        </div>
+
+        <!-- 需求清單 -->
+        <div id="requestsList">
+            <!-- 需求卡片將由 JavaScript 動態生成 -->
+        </div>
+
+        <!-- 空狀態 -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="bi bi-inbox"></i>
+            <h4>目前沒有待評估的需求</h4>
+            <p class="text-muted">所有需求都已經處理完成，或者沒有符合篩選條件的需求。</p>
+        </div>
+    </div>
+
+    <!-- 需求詳細資訊模態框 -->
+    <div class="modal fade" id="requestDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-file-earmark-text me-2"></i>需求詳細資訊
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="requestDetailContent">
+                    <!-- 詳細資訊內容將由 JavaScript 動態生成 -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+                    <button type="button" class="btn btn-warning" onclick="showEvaluationForm()">
+                        <i class="bi bi-pencil me-1"></i>開始評估
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 評估表單模態框 -->
+    <div class="modal fade" id="evaluationModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-clipboard-check me-2"></i>需求評估
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="evaluationForm">
+                        <input type="hidden" id="evaluationRequestId" name="requestId">
+                        
+                        <!-- 需求基本資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h6 class="mb-0">需求基本資訊</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>需求ID：</strong><span id="evalRequestId"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>需求標題：</strong><span id="evalRequestTitle"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 評估結果 -->
+                        <div class="mb-3">
+                            <label class="form-label">評估結果 <span class="text-danger">*</span></label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="evaluationResult" 
+                                       id="approveResult" value="approve" onchange="toggleEvaluationFields()">
+                                <label class="form-check-label text-success" for="approveResult">
+                                    <i class="bi bi-check-circle me-1"></i>確認開發
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="evaluationResult" 
+                                       id="rejectResult" value="reject" onchange="toggleEvaluationFields()">
+                                <label class="form-check-label text-danger" for="rejectResult">
+                                    <i class="bi bi-x-circle me-1"></i>退回需求
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 評估備註 -->
+                        <div class="mb-3">
+                            <label for="evaluationNotes" class="form-label">評估備註 <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="evaluationNotes" name="evaluationNotes" 
+                                      rows="4" placeholder="請詳細說明評估結果和建議..."></textarea>
+                            <div class="form-text">請提供詳細的評估說明，包括技術可行性、資源需求、時程評估等。</div>
+                        </div>
+
+                        <!-- 開發相關資訊（僅在確認開發時顯示） -->
+                        <div id="developmentFields" style="display: none;">
+                            <div class="card mb-3">
+                                <div class="card-header">
+                                    <h6 class="mb-0">開發規劃資訊</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label for="developerEmail" class="form-label">負責開發人員 Email</label>
+                                            <input type="email" class="form-control" id="developerEmail" 
+                                                   name="developerEmail" placeholder="developer@example.com">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label for="estimatedDays" class="form-label">預估開發天數</label>
+                                            <input type="number" class="form-control" id="estimatedDays" 
+                                                   name="estimatedDays" min="1" placeholder="例如：30">
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="developmentNotes" class="form-label">開發規劃說明</label>
+                                        <textarea class="form-control" id="developmentNotes" 
+                                                  name="developmentNotes" rows="3" 
+                                                  placeholder="開發方法、技術選型、里程碑規劃等..."></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 退回原因（僅在退回時顯示） -->
+                        <div id="rejectionFields" style="display: none;">
+                            <div class="card mb-3">
+                                <div class="card-header bg-danger text-white">
+                                    <h6 class="mb-0">退回原因</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">退回類別</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="rejectionReasons" 
+                                                   value="insufficient_info" id="insufficientInfo">
+                                            <label class="form-check-label" for="insufficientInfo">
+                                                資訊不足或不清楚
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="rejectionReasons" 
+                                                   value="technical_infeasible" id="technicalInfeasible">
+                                            <label class="form-check-label" for="technicalInfeasible">
+                                                技術上不可行
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="rejectionReasons" 
+                                                   value="resource_insufficient" id="resourceInsufficient">
+                                            <label class="form-check-label" for="resourceInsufficient">
+                                                資源不足
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="rejectionReasons" 
+                                                   value="duplicate_request" id="duplicateRequest">
+                                            <label class="form-check-label" for="duplicateRequest">
+                                                重複需求
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="rejectionReasons" 
+                                                   value="other" id="otherReason">
+                                            <label class="form-check-label" for="otherReason">
+                                                其他原因
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEvaluation()">
+                        <i class="bi bi-check me-1"></i>提交評估
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // 全域變數
+        let allRequests = [];
+        let filteredRequests = [];
+        let currentRequestId = null;
+
+        // 頁面載入完成後執行
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPendingRequests();
+        });
+
+        // 載入待評估需求
+        function loadPendingRequests() {
+            showLoading();
+            
+            google.script.run
+                .withSuccessHandler(handleLoadSuccess)
+                .withFailureHandler(handleLoadError)
+                .getPendingEvaluationRequests();
+        }
+
+        // 處理載入成功
+        function handleLoadSuccess(response) {
+            hideLoading();
+            
+            if (response.success) {
+                allRequests = response.data || [];
+                filteredRequests = [...allRequests];
+                updateStatistics();
+                renderRequestsList();
+            } else {
+                showError(response.error || '載入需求失敗');
+            }
+        }
+
+        // 處理載入錯誤
+        function handleLoadError(error) {
+            hideLoading();
+            showError('載入需求時發生錯誤：' + error.toString());
+        }
+
+        // 更新統計資訊
+        function updateStatistics() {
+            const totalCount = allRequests.length;
+            const highPriorityCount = allRequests.filter(req => req.priority === '高').length;
+            
+            // 計算平均等待天數
+            const now = new Date();
+            const totalWaitingDays = allRequests.reduce((sum, req) => {
+                const requestDate = new Date(req.request_timestamp);
+                const daysDiff = Math.floor((now - requestDate) / (1000 * 60 * 60 * 24));
+                return sum + daysDiff;
+            }, 0);
+            const avgWaitingDays = totalCount > 0 ? Math.round(totalWaitingDays / totalCount) : 0;
+            
+            // 計算今日新增
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const todaySubmitted = allRequests.filter(req => {
+                const requestDate = new Date(req.request_timestamp);
+                requestDate.setHours(0, 0, 0, 0);
+                return requestDate.getTime() === today.getTime();
+            }).length;
+
+            // 更新顯示
+            document.getElementById('totalPendingCount').textContent = totalCount;
+            document.getElementById('highPriorityCount').textContent = highPriorityCount;
+            document.getElementById('avgWaitingDays').textContent = avgWaitingDays;
+            document.getElementById('todaySubmitted').textContent = todaySubmitted;
+        }
+
+        // 渲染需求清單
+        function renderRequestsList() {
+            const container = document.getElementById('requestsList');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (filteredRequests.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            // 按優先級和提交時間排序
+            const sortedRequests = [...filteredRequests].sort((a, b) => {
+                // 優先級排序：高 > 中 > 低
+                const priorityOrder = { '高': 3, '中': 2, '低': 1 };
+                const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
+                if (priorityDiff !== 0) return priorityDiff;
+                
+                // 相同優先級按提交時間排序（較早的在前）
+                return new Date(a.request_timestamp) - new Date(b.request_timestamp);
+            });
+            
+            container.innerHTML = sortedRequests.map(request => createRequestCard(request)).join('');
+        }
+
+        // 建立需求卡片
+        function createRequestCard(request) {
+            const priorityClass = getPriorityClass(request.priority);
+            const requestDate = new Date(request.request_timestamp);
+            const daysSinceSubmission = Math.floor((new Date() - requestDate) / (1000 * 60 * 60 * 24));
+            
+            return `
+                <div class="request-card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-start mb-2">
+                                    <h5 class="card-title mb-0 me-3">${escapeHtml(request.request_title)}</h5>
+                                    <span class="badge priority-badge ${priorityClass}">${request.priority}</span>
+                                </div>
+                                
+                                <div class="request-meta mb-2">
+                                    <span class="me-3">
+                                        <i class="bi bi-hash me-1"></i>${request.request_id}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-person me-1"></i>${escapeHtml(request.requester_name)}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-building me-1"></i>${escapeHtml(request.requester_unit)}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-calendar me-1"></i>${formatDate(requestDate)}
+                                    </span>
+                                    <span class="text-warning">
+                                        <i class="bi bi-clock me-1"></i>等待 ${daysSinceSubmission} 天
+                                    </span>
+                                </div>
+                                
+                                <div class="request-description text-muted">
+                                    ${escapeHtml(request.request_description)}
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 text-md-end">
+                                <button class="btn btn-outline-primary btn-action" 
+                                        onclick="viewRequestDetail('${request.request_id}')">
+                                    <i class="bi bi-eye me-1"></i>查看詳情
+                                </button>
+                                <button class="btn btn-warning btn-action" 
+                                        onclick="startEvaluation('${request.request_id}')">
+                                    <i class="bi bi-clipboard-check me-1"></i>開始評估
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 取得優先級樣式類別
+        function getPriorityClass(priority) {
+            switch (priority) {
+                case '高': return 'priority-high';
+                case '中': return 'priority-medium';
+                case '低': return 'priority-low';
+                default: return 'priority-medium';
+            }
+        }
+
+        // 查看需求詳情
+        function viewRequestDetail(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showError('找不到需求資料');
+                return;
+            }
+            
+            currentRequestId = requestId;
+            
+            // 載入完整的需求詳情
+            google.script.run
+                .withSuccessHandler(showRequestDetailModal)
+                .withFailureHandler(error => showError('載入需求詳情失敗：' + error.toString()))
+                .getRequestDetail(requestId);
+        }
+
+        // 顯示需求詳情模態框
+        function showRequestDetailModal(response) {
+            if (!response.success) {
+                showError(response.error || '載入需求詳情失敗');
+                return;
+            }
+            
+            const request = response.data;
+            const detailContent = document.getElementById('requestDetailContent');
+            
+            detailContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>基本資訊</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>需求ID：</strong></td><td>${request.request_id}</td></tr>
+                            <tr><td><strong>狀態：</strong></td><td><span class="badge bg-warning">${request.status}</span></td></tr>
+                            <tr><td><strong>優先級：</strong></td><td><span class="badge ${getPriorityClass(request.priority)}">${request.priority}</span></td></tr>
+                            <tr><td><strong>申請時間：</strong></td><td>${formatDateTime(new Date(request.request_timestamp))}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>申請人資訊</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>姓名：</strong></td><td>${escapeHtml(request.requester_name)}</td></tr>
+                            <tr><td><strong>Email：</strong></td><td>${escapeHtml(request.requester_email)}</td></tr>
+                            <tr><td><strong>單位：</strong></td><td>${escapeHtml(request.requester_unit)}</td></tr>
+                            <tr><td><strong>預期完成：</strong></td><td>${request.expected_completion || '未指定'}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="mb-3">
+                    <h6>需求標題</h6>
+                    <p>${escapeHtml(request.request_title)}</p>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>需求描述</h6>
+                    <div class="border p-3 bg-light rounded">
+                        ${escapeHtml(request.request_description).replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>業務需求說明</h6>
+                    <div class="border p-3 bg-light rounded">
+                        ${escapeHtml(request.business_justification || '無').replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                
+                ${request._fullFormData ? `
+                <div class="mb-3">
+                    <h6>詳細需求資訊</h6>
+                    <div class="accordion" id="detailAccordion">
+                        ${request._fullFormData.acceptanceCriteria ? `
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#acceptanceCriteria">
+                                    驗收標準
+                                </button>
+                            </h2>
+                            <div id="acceptanceCriteria" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
+                                <div class="accordion-body">
+                                    ${escapeHtml(request._fullFormData.acceptanceCriteria).replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${request._fullFormData.nonFunctionalRequirements ? `
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#nonFunctionalReq">
+                                    非功能性需求
+                                </button>
+                            </h2>
+                            <div id="nonFunctionalReq" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
+                                <div class="accordion-body">
+                                    ${escapeHtml(request._fullFormData.nonFunctionalRequirements).replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${request._fullFormData.resourceRequirements ? `
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#resourceReq">
+                                    資源需求
+                                </button>
+                            </h2>
+                            <div id="resourceReq" class="accordion-collapse collapse" data-bs-parent="#detailAccordion">
+                                <div class="accordion-body">
+                                    ${escapeHtml(request._fullFormData.resourceRequirements).replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+            
+            const modal = new bootstrap.Modal(document.getElementById('requestDetailModal'));
+            modal.show();
+        }
+
+        // 開始評估
+        function startEvaluation(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showError('找不到需求資料');
+                return;
+            }
+            
+            currentRequestId = requestId;
+            
+            // 填入基本資訊
+            document.getElementById('evaluationRequestId').value = requestId;
+            document.getElementById('evalRequestId').textContent = requestId;
+            document.getElementById('evalRequestTitle').textContent = request.request_title;
+            
+            // 重置表單
+            document.getElementById('evaluationForm').reset();
+            document.getElementById('evaluationRequestId').value = requestId;
+            toggleEvaluationFields();
+            
+            const modal = new bootstrap.Modal(document.getElementById('evaluationModal'));
+            modal.show();
+        }
+
+        // 顯示評估表單（從詳情模態框）
+        function showEvaluationForm() {
+            // 關閉詳情模態框
+            const detailModal = bootstrap.Modal.getInstance(document.getElementById('requestDetailModal'));
+            if (detailModal) {
+                detailModal.hide();
+            }
+            
+            // 開啟評估表單
+            setTimeout(() => {
+                startEvaluation(currentRequestId);
+            }, 300);
+        }
+
+        // 切換評估欄位顯示
+        function toggleEvaluationFields() {
+            const approveChecked = document.getElementById('approveResult').checked;
+            const rejectChecked = document.getElementById('rejectResult').checked;
+            
+            document.getElementById('developmentFields').style.display = approveChecked ? 'block' : 'none';
+            document.getElementById('rejectionFields').style.display = rejectChecked ? 'block' : 'none';
+        }
+
+        // 提交評估
+        function submitEvaluation() {
+            const form = document.getElementById('evaluationForm');
+            const formData = new FormData(form);
+            
+            // 驗證必填欄位
+            const evaluationResult = formData.get('evaluationResult');
+            const evaluationNotes = formData.get('evaluationNotes');
+            
+            if (!evaluationResult) {
+                showError('請選擇評估結果');
+                return;
+            }
+            
+            if (!evaluationNotes || evaluationNotes.trim() === '') {
+                showError('請填寫評估備註');
+                return;
+            }
+            
+            // 準備提交資料
+            const evaluationData = {
+                requestId: formData.get('requestId'),
+                result: evaluationResult,
+                notes: evaluationNotes,
+                developerEmail: formData.get('developerEmail') || '',
+                estimatedDays: formData.get('estimatedDays') || '',
+                developmentNotes: formData.get('developmentNotes') || '',
+                rejectionReasons: []
+            };
+            
+            // 收集退回原因
+            if (evaluationResult === 'reject') {
+                const checkboxes = document.querySelectorAll('input[name="rejectionReasons"]:checked');
+                evaluationData.rejectionReasons = Array.from(checkboxes).map(cb => cb.value);
+            }
+            
+            // 顯示載入狀態
+            const submitBtn = document.querySelector('#evaluationModal .btn-primary');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>提交中...';
+            submitBtn.disabled = true;
+            
+            // 提交評估
+            google.script.run
+                .withSuccessHandler(response => {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    
+                    if (response.success) {
+                        // 關閉模態框
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('evaluationModal'));
+                        modal.hide();
+                        
+                        // 顯示成功訊息
+                        showSuccess('評估提交成功！');
+                        
+                        // 重新載入資料
+                        setTimeout(() => {
+                            loadPendingRequests();
+                        }, 1000);
+                    } else {
+                        showError(response.error || '評估提交失敗');
+                    }
+                })
+                .withFailureHandler(error => {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    showError('評估提交失敗：' + error.toString());
+                })
+                .submitRequestEvaluation(evaluationData);
+        }
+
+        // 套用篩選
+        function applyFilters() {
+            const priorityFilter = document.getElementById('priorityFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+            
+            filteredRequests = allRequests.filter(request => {
+                // 優先級篩選
+                if (priorityFilter && request.priority !== priorityFilter) {
+                    return false;
+                }
+                
+                // 日期篩選
+                if (dateFilter) {
+                    const requestDate = new Date(request.request_timestamp);
+                    const now = new Date();
+                    
+                    switch (dateFilter) {
+                        case 'today':
+                            const today = new Date();
+                            today.setHours(0, 0, 0, 0);
+                            requestDate.setHours(0, 0, 0, 0);
+                            if (requestDate.getTime() !== today.getTime()) return false;
+                            break;
+                        case 'week':
+                            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                            if (requestDate < weekAgo) return false;
+                            break;
+                        case 'month':
+                            const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+                            if (requestDate < monthAgo) return false;
+                            break;
+                    }
+                }
+                
+                // 搜尋篩選
+                if (searchInput) {
+                    const searchFields = [
+                        request.request_title,
+                        request.requester_name,
+                        request.requester_email,
+                        request.request_description
+                    ].join(' ').toLowerCase();
+                    
+                    if (!searchFields.includes(searchInput)) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            });
+            
+            renderRequestsList();
+        }
+
+        // 清除篩選
+        function clearFilters() {
+            document.getElementById('priorityFilter').value = '';
+            document.getElementById('dateFilter').value = '';
+            document.getElementById('searchInput').value = '';
+            
+            filteredRequests = [...allRequests];
+            renderRequestsList();
+        }
+
+        // 重新整理儀表板
+        function refreshDashboard() {
+            loadPendingRequests();
+        }
+
+        // 返回首頁
+        function goHome() {
+            window.location.href = window.location.origin + window.location.pathname;
+        }
+
+        // 工具函數
+        function showLoading() {
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('requestsList').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingSpinner').style.display = 'none';
+            document.getElementById('requestsList').style.display = 'block';
+        }
+
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorAlert').style.display = 'block';
+            
+            // 3秒後自動隱藏
+            setTimeout(() => {
+                document.getElementById('errorAlert').style.display = 'none';
+            }, 5000);
+        }
+
+        function showSuccess(message) {
+            // 建立成功訊息元素
+            const successAlert = document.createElement('div');
+            successAlert.className = 'alert alert-success alert-dismissible fade show';
+            successAlert.innerHTML = `
+                <strong>成功！</strong> ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // 插入到容器頂部
+            const container = document.querySelector('.container');
+            container.insertBefore(successAlert, container.firstChild);
+            
+            // 5秒後自動移除
+            setTimeout(() => {
+                if (successAlert.parentNode) {
+                    successAlert.remove();
+                }
+            }, 5000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('zh-TW', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            });
+        }
+
+        function formatDateTime(date) {
+            return date.toLocaleString('zh-TW', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+    </script>
+</body>
+</html>

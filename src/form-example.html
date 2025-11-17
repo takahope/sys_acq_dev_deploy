@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>表單處理框架示例</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- 自定義樣式 -->
+    <link rel="stylesheet" href="styles/common.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i class="bi bi-file-earmark-plus me-2"></i>
+                            開發需求申請表單示例
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- 表單處理框架示例 -->
+                        <form id="requestForm" 
+                              data-submit-function="submitDevelopmentRequest"
+                              data-reset-on-success="true">
+                            
+                            <!-- 申請人資訊 -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" 
+                                               class="form-control" 
+                                               id="requesterName" 
+                                               name="requesterName"
+                                               placeholder="申請人姓名"
+                                               data-validate="required|minLength:2|maxLength:50">
+                                        <label for="requesterName">申請人姓名 *</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="email" 
+                                               class="form-control" 
+                                               id="requesterEmail" 
+                                               name="requesterEmail"
+                                               placeholder="申請人電子郵件"
+                                               data-validate="required|email">
+                                        <label for="requesterEmail">申請人電子郵件 *</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 需求資訊 -->
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <input type="text" 
+                                           class="form-control" 
+                                           id="requestTitle" 
+                                           name="requestTitle"
+                                           placeholder="需求標題"
+                                           data-validate="required|minLength:5|maxLength:100">
+                                    <label for="requestTitle">需求標題 *</label>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <select class="form-select" 
+                                            id="requestType" 
+                                            name="requestType"
+                                            data-validate="required">
+                                        <option value="">請選擇需求類型</option>
+                                        <option value="new_feature">新功能開發</option>
+                                        <option value="enhancement">功能增強</option>
+                                        <option value="bug_fix">錯誤修正</option>
+                                        <option value="maintenance">系統維護</option>
+                                    </select>
+                                    <label for="requestType">需求類型 *</label>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <select class="form-select" 
+                                            id="priority" 
+                                            name="priority"
+                                            data-validate="required">
+                                        <option value="">請選擇優先級</option>
+                                        <option value="high">高</option>
+                                        <option value="medium">中</option>
+                                        <option value="low">低</option>
+                                    </select>
+                                    <label for="priority">優先級 *</label>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <textarea class="form-control" 
+                                              id="description" 
+                                              name="description"
+                                              placeholder="需求描述"
+                                              style="height: 120px"
+                                              data-validate="required|minLength:10|maxLength:1000"></textarea>
+                                    <label for="description">需求描述 *</label>
+                                </div>
+                            </div>
+
+                            <!-- 預期完成日期 -->
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <input type="date" 
+                                           class="form-control" 
+                                           id="expectedDate" 
+                                           name="expectedDate"
+                                           data-validate="required">
+                                    <label for="expectedDate">預期完成日期 *</label>
+                                </div>
+                            </div>
+
+                            <!-- 附加資訊 -->
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <textarea class="form-control" 
+                                              id="additionalInfo" 
+                                              name="additionalInfo"
+                                              placeholder="附加資訊"
+                                              style="height: 80px"
+                                              data-validate="maxLength:500"></textarea>
+                                    <label for="additionalInfo">附加資訊（選填）</label>
+                                </div>
+                            </div>
+
+                            <!-- 提交按鈕 -->
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" class="btn btn-secondary me-md-2" onclick="resetForm()">
+                                    <i class="bi bi-arrow-clockwise me-2"></i>重置
+                                </button>
+                                <button type="submit" 
+                                        class="btn btn-primary"
+                                        data-original-text="<i class='bi bi-send me-2'></i>提交申請">
+                                    <i class="bi bi-send me-2"></i>提交申請
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 使用說明 -->
+                <div class="card mt-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            表單處理框架功能說明
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-check-circle text-success me-2"></i>驗證功能</h6>
+                                <ul class="list-unstyled">
+                                    <li>• 即時欄位驗證</li>
+                                    <li>• 必填欄位檢查</li>
+                                    <li>• 電子郵件格式驗證</li>
+                                    <li>• 字串長度限制</li>
+                                    <li>• 自定義驗證規則</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-cloud-arrow-up text-primary me-2"></i>AJAX 功能</h6>
+                                <ul class="list-unstyled">
+                                    <li>• 非同步表單提交</li>
+                                    <li>• 自動重試機制</li>
+                                    <li>• 請求逾時處理</li>
+                                    <li>• 載入狀態顯示</li>
+                                    <li>• 錯誤處理機制</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-exclamation-triangle text-warning me-2"></i>錯誤處理</h6>
+                                <ul class="list-unstyled">
+                                    <li>• 友善錯誤訊息</li>
+                                    <li>• 自動訊息隱藏</li>
+                                    <li>• 多種訊息類型</li>
+                                    <li>• 可關閉的通知</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-gear text-secondary me-2"></i>其他功能</h6>
+                                <ul class="list-unstyled">
+                                    <li>• 響應式設計</li>
+                                    <li>• 無障礙支援</li>
+                                    <li>• 自定義事件</li>
+                                    <li>• 防抖處理</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- 錯誤訊息對應表 -->
+    <?!= include('error-messages') ?>
+    
+    <!-- 前端錯誤處理器 -->
+    <?!= include('frontend-error-handler') ?>
+    
+    <!-- 表單處理框架 -->
+    <?!= include('FormHandler') ?>
+    
+    <!-- 共用函數庫 -->
+    <?!= include('common') ?>
+
+    <script>
+        // 模擬 Google Apps Script 環境
+        if (typeof google === 'undefined') {
+            window.google = {
+                script: {
+                    run: {
+                        withSuccessHandler: function(callback) {
+                            return {
+                                withFailureHandler: function(errorCallback) {
+                                    return {
+                                        submitDevelopmentRequest: function(data) {
+                                            // 模擬非同步處理
+                                            setTimeout(() => {
+                                                if (Math.random() > 0.2) { // 80% 成功率
+                                                    callback({
+                                                        success: true,
+                                                        message: '需求申請提交成功！需求ID: REQ-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
+                                                        requestId: 'REQ-' + Math.random().toString(36).substring(2, 8).toUpperCase()
+                                                    });
+                                                } else {
+                                                    errorCallback({ message: '伺服器暫時無法處理請求，請稍後再試' });
+                                                }
+                                            }, 2000);
+                                        }
+                                    };
+                                }
+                            };
+                        }
+                    }
+                }
+            };
+        }
+
+        // 頁面載入完成後初始化表單處理器
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化表單處理器
+            const formHandler = initFormHandler('#requestForm', {
+                validateOnBlur: true,
+                validateOnInput: false,
+                showSuccessMessage: true,
+                showErrorMessage: true
+            });
+
+            // 監聽表單成功事件
+            document.getElementById('requestForm').addEventListener('formSuccess', function(event) {
+                console.log('表單提交成功:', event.detail);
+                
+                // 可以在這裡添加額外的成功處理邏輯
+                if (event.detail.requestId) {
+                    showInfo(`您的需求ID是：${event.detail.requestId}，請記錄此ID以便後續查詢。`);
+                }
+            });
+
+            // 監聽表單錯誤事件
+            document.getElementById('requestForm').addEventListener('formError', function(event) {
+                console.error('表單提交錯誤:', event.detail);
+                
+                // 可以在這裡添加額外的錯誤處理邏輯
+            });
+
+            // 設定今天為預期完成日期的最小值
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('expectedDate').setAttribute('min', today);
+        });
+
+        // 重置表單函數
+        function resetForm() {
+            const form = document.getElementById('requestForm');
+            const formHandler = form.formHandler;
+            
+            if (formHandler) {
+                formHandler.resetForm();
+            } else {
+                form.reset();
+            }
+            
+            showInfo('表單已重置');
+        }
+
+        // 示例：手動觸發驗證
+        function validateForm() {
+            const form = document.getElementById('requestForm');
+            const formHandler = form.formHandler;
+            
+            if (formHandler && formHandler.validator.validate()) {
+                showSuccess('表單驗證通過！');
+            } else {
+                showError('表單驗證失敗，請檢查輸入內容');
+            }
+        }
+
+        // 示例：顯示不同類型的訊息
+        function showExampleMessages() {
+            showSuccess('這是成功訊息');
+            setTimeout(() => showWarning('這是警告訊息'), 1000);
+            setTimeout(() => showInfo('這是資訊訊息'), 2000);
+            setTimeout(() => showError('這是錯誤訊息'), 3000);
+        }
+    </script>
+</body>
+</html>

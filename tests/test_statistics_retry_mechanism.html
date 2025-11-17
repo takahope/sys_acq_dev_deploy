@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>統計數據重試機制測試</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <h1>統計數據重試機制測試</h1>
+        
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>測試控制面板</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>模擬錯誤類型</h6>
+                                <div class="btn-group-vertical w-100" role="group">
+                                    <button class="btn btn-outline-danger" onclick="simulateNetworkError()">
+                                        <i class="bi bi-wifi-off me-2"></i>網路錯誤 (會重試)
+                                    </button>
+                                    <button class="btn btn-outline-danger" onclick="simulateTimeoutError()">
+                                        <i class="bi bi-clock me-2"></i>超時錯誤 (會重試)
+                                    </button>
+                                    <button class="btn btn-outline-warning" onclick="simulatePermissionError()">
+                                        <i class="bi bi-shield-exclamation me-2"></i>權限錯誤 (不會重試)
+                                    </button>
+                                    <button class="btn btn-outline-warning" onclick="simulateFormatError()">
+                                        <i class="bi bi-file-earmark-x me-2"></i>格式錯誤 (不會重試)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>測試操作</h6>
+                                <div class="btn-group-vertical w-100" role="group">
+                                    <button class="btn btn-success" onclick="simulateSuccess()">
+                                        <i class="bi bi-check-circle me-2"></i>模擬成功載入
+                                    </button>
+                                    <button class="btn btn-primary" onclick="testRetryMechanism()">
+                                        <i class="bi bi-arrow-clockwise me-2"></i>測試重試機制
+                                    </button>
+                                    <button class="btn btn-info" onclick="testFallbackMode()">
+                                        <i class="bi bi-list me-2"></i>測試降級模式
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="resetTest()">
+                                        <i class="bi bi-arrow-counterclockwise me-2"></i>重置測試
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 統計區域 (模擬) -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-graph-up me-2 text-primary"></i>
+                                <h5 class="card-title mb-0">系統統計 (測試)</h5>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <small class="text-muted" id="lastUpdateTime">最後更新：測試模式</small>
+                                <button class="btn btn-sm btn-outline-primary" onclick="retryLoadStatistics()" title="重新載入統計數據">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-primary" id="totalRequests">0</div>
+                                    <p class="stats-label">
+                                        <i class="bi bi-files me-1"></i>總需求數
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-warning" id="pendingRequests">0</div>
+                                    <p class="stats-label">
+                                        <i class="bi bi-clock me-1"></i>待處理
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-info" id="inProgressRequests">0</div>
+                                    <p class="stats-label">
+                                        <i class="bi bi-gear me-1"></i>進行中
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="col-lg-3 col-md-6 mb-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-success" id="completedRequests">0</div>
+                                    <p class="stats-label">
+                                        <i class="bi bi-check-circle me-1"></i>已完成
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 測試日誌 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>測試日誌</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="testLog" class="bg-dark text-light p-3 rounded" style="height: 300px; overflow-y: auto; font-family: monospace;">
+                            <div class="text-success">測試環境已準備就緒...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 從主文件複製的重試機制相關代碼
+        let statisticsRetryCount = 0;
+        const MAX_RETRY_COUNT = 3;
+        const RETRY_DELAY = 2000;
+        const LOAD_TIMEOUT = 10000;
+        let statisticsLoadTimeout = null;
+        let statisticsAutoRetryTimeout = null;
+
+        // 測試日誌函數
+        function logTest(message, type = 'info') {
+            const logElement = document.getElementById('testLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const colorClass = {
+                'info': 'text-info',
+                'success': 'text-success',
+                'warning': 'text-warning',
+                'error': 'text-danger'
+            }[type] || 'text-light';
+            
+            const logEntry = document.createElement('div');
+            logEntry.className = colorClass;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            
+            logElement.appendChild(logEntry);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+
+        // 模擬 Google Apps Script 環境
+        const google = {
+            script: {
+                run: {
+                    withSuccessHandler: function(successCallback) {
+                        return {
+                            withFailureHandler: function(failureCallback) {
+                                return {
+                                    getSystemStatistics: function() {
+                                        // 根據測試模式決定行為
+                                        setTimeout(() => {
+                                            if (window.testMode === 'success') {
+                                                successCallback({
+                                                    success: true,
+                                                    data: {
+                                                        total: 150,
+                                                        pending: 25,
+                                                        inProgress: 45,
+                                                        completed: 80
+                                                    }
+                                                });
+                                            } else if (window.testMode === 'network_error') {
+                                                failureCallback(new Error('網路連線問題，請檢查網路狀態'));
+                                            } else if (window.testMode === 'timeout_error') {
+                                                failureCallback(new Error('載入超時，請檢查網路連線'));
+                                            } else if (window.testMode === 'permission_error') {
+                                                failureCallback(new Error('權限不足，無法載入數據'));
+                                            } else if (window.testMode === 'format_error') {
+                                                failureCallback(new Error('數據格式錯誤，請聯繫系統管理員'));
+                                            }
+                                        }, 1000);
+                                    }
+                                };
+                            }
+                        };
+                    }
+                }
+            }
+        };
+
+        // 從主文件複製的重試機制函數
+        function shouldAutoRetryStatistics(error) {
+            if (statisticsRetryCount >= MAX_RETRY_COUNT) {
+                return false;
+            }
+            
+            if (error && error.message) {
+                const errorMsg = error.message.toLowerCase();
+                
+                if (errorMsg.includes('權限') || errorMsg.includes('permission')) {
+                    return false;
+                }
+                
+                if (errorMsg.includes('格式') || errorMsg.includes('format') || errorMsg.includes('解析')) {
+                    return false;
+                }
+                
+                if (errorMsg.includes('網路') || errorMsg.includes('timeout') || 
+                    errorMsg.includes('載入超時') || errorMsg.includes('連線')) {
+                    return true;
+                }
+            }
+            
+            return true;
+        }
+
+        function showStatsLoading() {
+            const statsElements = ['totalRequests', 'pendingRequests', 'inProgressRequests', 'completedRequests'];
+            
+            statsElements.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.innerHTML = `
+                        <div class="spinner-border spinner-border-sm" role="status">
+                            <span class="visually-hidden">載入中...</span>
+                        </div>
+                    `;
+                }
+            });
+            logTest('顯示載入指示器');
+        }
+
+        function showStatsRetrying(retryCount) {
+            const statsElements = ['totalRequests', 'pendingRequests', 'inProgressRequests', 'completedRequests'];
+            
+            statsElements.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.innerHTML = `
+                        <div class="d-flex align-items-center justify-content-center">
+                            <div class="spinner-border spinner-border-sm text-warning me-2" role="status">
+                                <span class="visually-hidden">重試中...</span>
+                            </div>
+                            <span class="text-warning">重試 ${retryCount}/${MAX_RETRY_COUNT}</span>
+                        </div>
+                    `;
+                }
+            });
+            
+            const lastUpdateElement = document.getElementById('lastUpdateTime');
+            if (lastUpdateElement) {
+                lastUpdateElement.innerHTML = `
+                    <span class="text-warning">
+                        <i class="bi bi-arrow-clockwise me-1"></i>
+                        正在重試載入... (${retryCount}/${MAX_RETRY_COUNT})
+                    </span>
+                `;
+            }
+            logTest(`顯示重試狀態: ${retryCount}/${MAX_RETRY_COUNT}`, 'warning');
+        }
+
+        function showStatsError() {
+            const statsElements = ['totalRequests', 'pendingRequests', 'inProgressRequests', 'completedRequests'];
+            
+            statsElements.forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.innerHTML = '<i class="bi bi-exclamation-triangle text-danger"></i>';
+                }
+            });
+            logTest('顯示錯誤狀態', 'error');
+        }
+
+        function showBasicFunctionality() {
+            const statsElements = [
+                { id: 'totalRequests', text: '暫無數據', icon: 'files' },
+                { id: 'pendingRequests', text: '暫無數據', icon: 'clock' },
+                { id: 'inProgressRequests', text: '暫無數據', icon: 'gear' },
+                { id: 'completedRequests', text: '暫無數據', icon: 'check-circle' }
+            ];
+            
+            statsElements.forEach(({ id, text, icon }) => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.innerHTML = `
+                        <div class="text-muted">
+                            <i class="bi bi-${icon} me-1"></i>
+                            <div>${text}</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            const lastUpdateElement = document.getElementById('lastUpdateTime');
+            if (lastUpdateElement) {
+                lastUpdateElement.innerHTML = `
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+                        <span class="text-info">
+                            <i class="bi bi-info-circle me-1"></i>
+                            降級模式
+                        </span>
+                        <button class="btn btn-sm btn-outline-primary" onclick="retryLoadStatistics()">
+                            <i class="bi bi-arrow-clockwise me-1"></i>重新載入
+                        </button>
+                    </div>
+                `;
+            }
+            
+            logTest('啟用降級模式', 'warning');
+        }
+
+        function updateStatistics(stats) {
+            document.getElementById('totalRequests').textContent = stats.total;
+            document.getElementById('pendingRequests').textContent = stats.pending;
+            document.getElementById('inProgressRequests').textContent = stats.inProgress;
+            document.getElementById('completedRequests').textContent = stats.completed;
+            
+            const lastUpdateElement = document.getElementById('lastUpdateTime');
+            if (lastUpdateElement) {
+                const now = new Date();
+                const timeString = now.toLocaleString('zh-TW');
+                lastUpdateElement.textContent = `最後更新：${timeString}`;
+            }
+            
+            logTest(`統計數據更新成功: 總計=${stats.total}, 待處理=${stats.pending}, 進行中=${stats.inProgress}, 已完成=${stats.completed}`, 'success');
+        }
+
+        function handleStatisticsSuccess(response) {
+            if (statisticsLoadTimeout) {
+                clearTimeout(statisticsLoadTimeout);
+                statisticsLoadTimeout = null;
+            }
+            
+            statisticsRetryCount = 0;
+            
+            if (statisticsAutoRetryTimeout) {
+                clearTimeout(statisticsAutoRetryTimeout);
+                statisticsAutoRetryTimeout = null;
+            }
+            
+            if (response && response.success && response.data) {
+                const stats = {
+                    total: response.data.total,
+                    pending: response.data.pending,
+                    inProgress: response.data.inProgress,
+                    completed: response.data.completed
+                };
+                
+                updateStatistics(stats);
+                logTest('統計數據載入成功', 'success');
+            } else {
+                const errorMessage = response && response.error ? response.error : '統計數據格式錯誤';
+                throw new Error(errorMessage);
+            }
+        }
+
+        function handleStatisticsError(error) {
+            logTest(`統計數據載入失敗: ${error.message}`, 'error');
+            
+            if (statisticsLoadTimeout) {
+                clearTimeout(statisticsLoadTimeout);
+                statisticsLoadTimeout = null;
+            }
+            
+            if (shouldAutoRetryStatistics(error)) {
+                statisticsRetryCount++;
+                logTest(`準備第 ${statisticsRetryCount} 次重試...`, 'warning');
+                
+                showStatsRetrying(statisticsRetryCount);
+                
+                statisticsAutoRetryTimeout = setTimeout(() => {
+                    loadStatistics();
+                }, RETRY_DELAY * statisticsRetryCount);
+                
+                return;
+            }
+            
+            showStatsError();
+            showBasicFunctionality();
+            logTest('達到最大重試次數或不適合重試的錯誤，啟用降級模式', 'error');
+        }
+
+        function loadStatistics() {
+            logTest('開始載入統計數據...');
+            showStatsLoading();
+            
+            if (statisticsLoadTimeout) {
+                clearTimeout(statisticsLoadTimeout);
+            }
+            
+            statisticsLoadTimeout = setTimeout(() => {
+                logTest('統計數據載入超時', 'error');
+                handleStatisticsError(new Error('載入超時，請檢查網路連線'));
+            }, LOAD_TIMEOUT);
+            
+            google.script.run
+                .withSuccessHandler(handleStatisticsSuccess)
+                .withFailureHandler(handleStatisticsError)
+                .getSystemStatistics();
+        }
+
+        function retryLoadStatistics() {
+            logTest('手動重試載入統計數據');
+            statisticsRetryCount = 0;
+            
+            if (statisticsAutoRetryTimeout) {
+                clearTimeout(statisticsAutoRetryTimeout);
+                statisticsAutoRetryTimeout = null;
+            }
+            
+            loadStatistics();
+        }
+
+        // 測試函數
+        function simulateNetworkError() {
+            logTest('模擬網路錯誤', 'warning');
+            window.testMode = 'network_error';
+            loadStatistics();
+        }
+
+        function simulateTimeoutError() {
+            logTest('模擬超時錯誤', 'warning');
+            window.testMode = 'timeout_error';
+            loadStatistics();
+        }
+
+        function simulatePermissionError() {
+            logTest('模擬權限錯誤', 'warning');
+            window.testMode = 'permission_error';
+            loadStatistics();
+        }
+
+        function simulateFormatError() {
+            logTest('模擬格式錯誤', 'warning');
+            window.testMode = 'format_error';
+            loadStatistics();
+        }
+
+        function simulateSuccess() {
+            logTest('模擬成功載入', 'success');
+            window.testMode = 'success';
+            loadStatistics();
+        }
+
+        function testRetryMechanism() {
+            logTest('開始測試重試機制', 'info');
+            statisticsRetryCount = 0;
+            window.testMode = 'network_error';
+            loadStatistics();
+        }
+
+        function testFallbackMode() {
+            logTest('測試降級模式', 'info');
+            showBasicFunctionality();
+        }
+
+        function resetTest() {
+            logTest('重置測試環境', 'info');
+            statisticsRetryCount = 0;
+            window.testMode = null;
+            
+            if (statisticsLoadTimeout) {
+                clearTimeout(statisticsLoadTimeout);
+                statisticsLoadTimeout = null;
+            }
+            
+            if (statisticsAutoRetryTimeout) {
+                clearTimeout(statisticsAutoRetryTimeout);
+                statisticsAutoRetryTimeout = null;
+            }
+            
+            // 重置統計顯示
+            document.getElementById('totalRequests').textContent = '0';
+            document.getElementById('pendingRequests').textContent = '0';
+            document.getElementById('inProgressRequests').textContent = '0';
+            document.getElementById('completedRequests').textContent = '0';
+            document.getElementById('lastUpdateTime').textContent = '最後更新：測試模式';
+            
+            // 清空日誌
+            document.getElementById('testLog').innerHTML = '<div class="text-success">測試環境已重置...</div>';
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            logTest('測試頁面載入完成', 'success');
+        });
+    </script>
+</body>
+</html>

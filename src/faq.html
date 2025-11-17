@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>常見問題解答</title>
+    <?!= include('common'); ?>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>常見問題解答 (FAQ)</h1>
+            <button onclick="goBack()" class="btn btn-secondary">返回</button>
+        </div>
+
+        <div class="faq-content">
+            <div class="search-section">
+                <input type="text" id="searchInput" placeholder="搜尋問題..." class="form-control">
+                <div class="category-filters">
+                    <button class="filter-btn active" onclick="filterCategory('all')">全部</button>
+                    <button class="filter-btn" onclick="filterCategory('general')">一般問題</button>
+                    <button class="filter-btn" onclick="filterCategory('requester')">需求單位</button>
+                    <button class="filter-btn" onclick="filterCategory('developer')">開發單位</button>
+                    <button class="filter-btn" onclick="filterCategory('operations')">維運單位</button>
+                    <button class="filter-btn" onclick="filterCategory('technical')">技術問題</button>
+                </div>
+            </div>
+
+            <div class="faq-sections">
+                <!-- 一般問題 -->
+                <div class="faq-section" data-category="general">
+                    <h2>一般問題</h2>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 如何登入系統？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 本系統使用 Google 帳號進行登入驗證。請使用您的公司 Google 帳號登入，系統會自動識別您的角色權限。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 忘記需求 ID 怎麼辦？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 您可以在「我的申請」頁面查看所有提交的需求及其對應的 ID。系統會列出您提交的所有需求，包含需求 ID、狀態和提交時間。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 可以修改已提交的需求嗎？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 已提交的需求無法直接修改。如果需要變更，請聯絡開發單位討論，或者重新提交一個新的需求申請。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 系統支援哪些瀏覽器？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 建議使用以下瀏覽器的最新版本：Chrome、Firefox、Safari、Edge。為了最佳使用體驗，請確保瀏覽器已啟用 JavaScript。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 需求單位問題 -->
+                <div class="faq-section" data-category="requester">
+                    <h2>需求單位常見問題</h2>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 提交需求後多久會有回應？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 開發單位通常會在 3-5 個工作天內完成需求評估。複雜的需求可能需要更長的評估時間。您可以透過「我的申請」頁面隨時追蹤狀態。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 需求被退回怎麼辦？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 請查看退回原因，通常包含需求不明確、技術不可行等。根據回饋修正後，可以重新提交新的需求申請。建議先與開發單位溝通確認修正方向。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: UAT 測試失敗後會怎樣？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 系統會自動通知開發單位進行重新開發，狀態會回到「開發中」。開發單位會根據您的失敗原因進行修正，完成後您可以再次進行 UAT 測試。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 如何撰寫清楚的需求描述？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 建議包含以下要素：
+                            <ul>
+                                <li>功能目的和預期效果</li>
+                                <li>使用者操作流程</li>
+                                <li>輸入和輸出資料</li>
+                                <li>特殊需求或限制</li>
+                                <li>驗收標準</li>
+                            </ul>
+                            越詳細的描述有助於開發單位準確評估和開發。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 開發單位問題 -->
+                <div class="faq-section" data-category="developer">
+                    <h2>開發單位常見問題</h2>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 如何處理需求不明確的情況？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 可以在評估意見中註明需要澄清的部分，或直接聯絡需求單位進行溝通。建議在評估階段就充分溝通，避免後續開發方向錯誤。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 開發過程中發現需求變更怎麼辦？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 應立即與需求單位討論變更內容和影響。重大變更可能需要重新提交需求申請，輕微調整可以在開發記錄中註明。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: UAT 多次失敗如何處理？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 建議與需求單位和專案經理進行會議討論，重新檢視需求理解是否正確，評估是否需要重新定義需求或調整開發方向。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 如何填寫完整的測試記錄？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 測試記錄應包含：
+                            <ul>
+                                <li>測試項目和測試案例</li>
+                                <li>測試結果和截圖</li>
+                                <li>發現的問題和解決方案</li>
+                                <li>測試環境和資料</li>
+                                <li>測試日期和執行人員</li>
+                            </ul></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 維運單位問題 -->
+                <div class="faq-section" data-category="operations">
+                    <h2>維運單位常見問題</h2>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 上線時發現問題怎麼辦？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 立即停止部署作業，評估問題嚴重性。如果影響系統穩定性，應執行回滾程序。記錄問題詳情並與開發單位討論解決方案。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 如何安排上線時程？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 建議在業務低峰時段進行，通常是晚上或週末。預留充足的測試和回滾時間，並提前通知相關人員上線時程和可能的影響。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 批次上線時某個系統失敗怎麼處理？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 立即停止後續部署，優先處理失敗的系統。評估是否影響已上線的系統，必要時進行部分回滾。重新評估批次上線的順序和相依性。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 如何準備完整的回滾計畫？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 回滾計畫應包含：
+                            <ul>
+                                <li>回滾觸發條件</li>
+                                <li>回滾步驟和時間估算</li>
+                                <li>資料備份和還原程序</li>
+                                <li>相關人員聯絡清單</li>
+                                <li>回滾後的驗證步驟</li>
+                            </ul></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 技術問題 -->
+                <div class="faq-section" data-category="technical">
+                    <h2>技術問題</h2>
+                    
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 系統回應很慢怎麼辦？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 請嘗試以下步驟：
+                            <ol>
+                                <li>檢查網路連線狀況</li>
+                                <li>清除瀏覽器快取和 Cookie</li>
+                                <li>重新整理頁面</li>
+                                <li>嘗試使用其他瀏覽器</li>
+                                <li>如問題持續，請聯絡系統管理員</li>
+                            </ol></p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 上傳檔案失敗怎麼處理？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 請檢查：
+                            <ul>
+                                <li>檔案大小是否超過 10MB 限制</li>
+                                <li>檔案格式是否支援</li>
+                                <li>網路連線是否穩定</li>
+                                <li>瀏覽器是否允許檔案上傳</li>
+                            </ul>
+                            如仍有問題，請聯絡技術支援。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 無法看到某些功能選單？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 這可能是權限問題。系統會根據您的角色顯示對應的功能。如果認為權限設定有誤，請聯絡系統管理員確認您的角色設定。</p>
+                        </div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question" onclick="toggleAnswer(this)">
+                            <h4>Q: 資料沒有即時更新？</h4>
+                            <span class="toggle-icon">+</span>
+                        </div>
+                        <div class="faq-answer">
+                            <p>A: 系統資料通常會在幾秒內更新。如果沒有看到最新資料，請重新整理頁面。如果問題持續，可能是系統同步問題，請聯絡技術支援。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="contact-section">
+                <h3>找不到答案？</h3>
+                <p>如果您的問題沒有在上述 FAQ 中找到答案，請聯絡我們：</p>
+                <div class="contact-options">
+                    <div class="contact-option">
+                        <strong>系統管理員</strong><br>
+                        Email: admin@company.com<br>
+                        負責：系統技術問題
+                    </div>
+                    <div class="contact-option">
+                        <strong>開發單位</strong><br>
+                        Email: dev@company.com<br>
+                        負責：需求評估和開發問題
+                    </div>
+                    <div class="contact-option">
+                        <strong>維運單位</strong><br>
+                        Email: ops@company.com<br>
+                        負責：系統部署和維運問題
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goBack() {
+            google.script.host.close();
+        }
+        
+        function toggleAnswer(questionElement) {
+            const answer = questionElement.nextElementSibling;
+            const icon = questionElement.querySelector('.toggle-icon');
+            
+            if (answer.style.display === 'block') {
+                answer.style.display = 'none';
+                icon.textContent = '+';
+                questionElement.classList.remove('active');
+            } else {
+                answer.style.display = 'block';
+                icon.textContent = '-';
+                questionElement.classList.add('active');
+            }
+        }
+        
+        function filterCategory(category) {
+            const sections = document.querySelectorAll('.faq-section');
+            const buttons = document.querySelectorAll('.filter-btn');
+            
+            // 更新按鈕狀態
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // 顯示/隱藏分類
+            sections.forEach(section => {
+                if (category === 'all' || section.dataset.category === category) {
+                    section.style.display = 'block';
+                } else {
+                    section.style.display = 'none';
+                }
+            });
+        }
+        
+        // 搜尋功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const faqItems = document.querySelectorAll('.faq-item');
+            
+            faqItems.forEach(item => {
+                const question = item.querySelector('.faq-question h4').textContent.toLowerCase();
+                const answer = item.querySelector('.faq-answer p').textContent.toLowerCase();
+                
+                if (question.includes(searchTerm) || answer.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    </script>
+
+    <style>
+        .faq-content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .search-section {
+            margin-bottom: 30px;
+        }
+        
+        .search-section input {
+            width: 100%;
+            margin-bottom: 15px;
+        }
+        
+        .category-filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #dee2e6;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .filter-btn:hover {
+            background: #e9ecef;
+        }
+        
+        .filter-btn.active {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        
+        .faq-section {
+            margin-bottom: 40px;
+        }
+        
+        .faq-section h2 {
+            color: #495057;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .faq-item {
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .faq-question {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+        
+        .faq-question:hover {
+            background: #e9ecef;
+        }
+        
+        .faq-question.active {
+            background: #007bff;
+            color: white;
+        }
+        
+        .faq-question h4 {
+            margin: 0;
+            font-size: 16px;
+        }
+        
+        .toggle-icon {
+            font-size: 20px;
+            font-weight: bold;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .faq-answer {
+            display: none;
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .faq-answer p {
+            margin: 0;
+            line-height: 1.6;
+        }
+        
+        .faq-answer ul, .faq-answer ol {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .contact-section {
+            margin-top: 50px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .contact-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .contact-option {
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            text-align: left;
+        }
+        
+        @media (max-width: 768px) {
+            .category-filters {
+                justify-content: center;
+            }
+            
+            .filter-btn {
+                font-size: 14px;
+                padding: 6px 12px;
+            }
+            
+            .faq-question {
+                padding: 12px 15px;
+            }
+            
+            .faq-question h4 {
+                font-size: 14px;
+            }
+            
+            .faq-answer {
+                padding: 15px;
+            }
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>待上線清單儀表板</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4285f4;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #17a2b8;
+            --light-bg: #f8f9fa;
+            --card-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(135deg, var(--success-color), #20c997);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            padding: 1.5rem;
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .stats-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        .stats-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .request-card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 1rem;
+            transition: var(--transition);
+        }
+
+        .request-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+
+        .request-card.selected {
+            border: 2px solid var(--primary-color);
+            background-color: #f8f9ff;
+        }
+
+        .priority-badge {
+            font-size: 0.8rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .priority-high {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .priority-medium {
+            background-color: var(--warning-color);
+            color: black;
+        }
+
+        .priority-low {
+            background-color: var(--info-color);
+            color: white;
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .filter-section {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .btn-action {
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .request-meta {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .request-description {
+            max-height: 3rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .batch-actions {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            padding: 1rem;
+            margin-bottom: 2rem;
+            display: none;
+        }
+
+        .batch-actions.show {
+            display: block;
+        }
+
+        .selection-checkbox {
+            transform: scale(1.2);
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-header {
+                padding: 1rem 0;
+            }
+
+            .stats-number {
+                font-size: 2rem;
+            }
+
+            .btn-action {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 導航列 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#" onclick="goHome()">
+                <i class="bi bi-gear-fill me-2"></i>系統開發流程電子化
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="#" onclick="goHome()">
+                    <i class="bi bi-house me-1"></i>返回首頁
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 儀表板標題 -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2">
+                        <i class="bi bi-cloud-upload me-3"></i>待上線清單儀表板
+                    </h1>
+                    <p class="mb-0 opacity-75">管理和部署已完成 UAT 測試的系統需求</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <button class="btn btn-light btn-lg me-2" onclick="refreshDashboard()">
+                        <i class="bi bi-arrow-clockwise me-2"></i>重新整理
+                    </button>
+                    <button class="btn btn-warning btn-lg" onclick="showBatchDeploymentModal()">
+                        <i class="bi bi-layers me-2"></i>批次部署
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 統計資訊 -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-success" id="totalPendingCount">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-clock me-1"></i>待上線總數
+                    </h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-danger" id="highPriorityCount">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-exclamation-triangle me-1"></i>高優先級
+                    </h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-info" id="avgWaitingDays">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-calendar me-1"></i>平均等待天數
+                    </h6>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stats-card">
+                    <div class="stats-number text-primary" id="deployedToday">
+                        <div class="spinner-border spinner-border-sm" role="status"></div>
+                    </div>
+                    <h6 class="text-muted mb-0">
+                        <i class="bi bi-check-circle me-1"></i>今日已部署
+                    </h6>
+                </div>
+            </div>
+        </div>
+
+        <!-- 篩選和搜尋 -->
+        <div class="filter-section">
+            <div class="row align-items-end">
+                <div class="col-md-3">
+                    <label for="priorityFilter" class="form-label">優先級篩選</label>
+                    <select class="form-select" id="priorityFilter" onchange="applyFilters()">
+                        <option value="">全部優先級</option>
+                        <option value="高">高優先級</option>
+                        <option value="中">中優先級</option>
+                        <option value="低">低優先級</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="dateFilter" class="form-label">UAT 完成時間</label>
+                    <select class="form-select" id="dateFilter" onchange="applyFilters()">
+                        <option value="">全部時間</option>
+                        <option value="today">今天</option>
+                        <option value="week">本週</option>
+                        <option value="month">本月</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="searchInput" class="form-label">搜尋需求</label>
+                    <input type="text" class="form-control" id="searchInput" placeholder="搜尋需求標題或申請人..."
+                        onkeyup="applyFilters()">
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                        <i class="bi bi-x-circle me-1"></i>清除篩選
+                    </button>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="selectAllCheckbox"
+                            onchange="toggleSelectAll()">
+                        <label class="form-check-label" for="selectAllCheckbox">
+                            <strong>全選 / 取消全選</strong>
+                        </label>
+                        <span class="ms-3 text-muted" id="selectionCount">已選擇 0 個需求</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批次操作區域 -->
+        <div class="batch-actions" id="batchActions">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>批次操作</strong>
+                    <span class="text-muted ms-2" id="batchSelectionCount">已選擇 0 個需求</span>
+                </div>
+                <div>
+                    <button class="btn btn-success" onclick="showBatchDeploymentModal()">
+                        <i class="bi bi-cloud-upload me-1"></i>批次部署
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="clearSelection()">
+                        <i class="bi bi-x me-1"></i>清除選擇
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 載入中指示器 -->
+        <div id="loadingSpinner" class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">載入中...</span>
+            </div>
+            <p class="mt-2">載入待上線需求中...</p>
+        </div>
+
+        <!-- 錯誤訊息 -->
+        <div id="errorAlert" class="alert alert-danger" style="display: none;" role="alert">
+            <strong>錯誤！</strong> <span id="errorMessage"></span>
+        </div>
+
+        <!-- 需求清單 -->
+        <div id="requestsList">
+            <!-- 需求卡片將由 JavaScript 動態生成 -->
+        </div>
+
+        <!-- 空狀態 -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="bi bi-inbox"></i>
+            <h4>目前沒有待上線的需求</h4>
+            <p class="text-muted">所有需求都已經部署完成，或者沒有符合篩選條件的需求。</p>
+        </div>
+    </div>
+
+    <!-- 需求詳細資訊模態框 -->
+    <div class="modal fade" id="requestDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-file-earmark-text me-2"></i>需求詳細資訊
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="requestDetailContent">
+                    <!-- 詳細資訊內容將由 JavaScript 動態生成 -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+                    <button type="button" class="btn btn-success" onclick="showDeploymentForm()">
+                        <i class="bi bi-cloud-upload me-1"></i>開始部署
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 部署表單模態框 -->
+    <div class="modal fade" id="deploymentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-cloud-upload me-2"></i>系統部署記錄
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="deploymentForm">
+                        <input type="hidden" id="deploymentRequestId" name="requestId">
+
+                        <!-- 需求基本資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h6 class="mb-0">需求基本資訊</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>需求ID：</strong><span id="deployRequestId"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>需求標題：</strong><span id="deployRequestTitle"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 部署資訊 -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="deploymentDate" class="form-label">部署日期 <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="deploymentDate" name="deploymentDate"
+                                    required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="deploymentTime" class="form-label">部署時間 <span
+                                        class="text-danger">*</span></label>
+                                <input type="time" class="form-control" id="deploymentTime" name="deploymentTime"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="deploymentEnvironment" class="form-label">部署環境 <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select" id="deploymentEnvironment" name="deploymentEnvironment"
+                                    required>
+                                    <option value="">請選擇部署環境</option>
+                                    <option value="生產環境">生產環境</option>
+                                    <option value="預生產環境">預生產環境</option>
+                                    <option value="測試環境">測試環境</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="deploymentMethod" class="form-label">部署方式 <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select" id="deploymentMethod" name="deploymentMethod" required>
+                                    <option value="">請選擇部署方式</option>
+                                    <option value="自動部署">自動部署</option>
+                                    <option value="手動部署">手動部署</option>
+                                    <option value="藍綠部署">藍綠部署</option>
+                                    <option value="滾動部署">滾動部署</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="operatorName" class="form-label">操作人員 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="operatorName" name="operatorName"
+                                placeholder="請輸入操作人員姓名" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="deploymentSteps" class="form-label">部署步驟 <span
+                                    class="text-danger">*</span></label>
+                            <textarea class="form-control" id="deploymentSteps" name="deploymentSteps" rows="4"
+                                placeholder="請詳細描述部署執行步驟..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="verificationSteps" class="form-label">驗證步驟 <span
+                                    class="text-danger">*</span></label>
+                            <textarea class="form-control" id="verificationSteps" name="verificationSteps" rows="3"
+                                placeholder="請描述部署後的驗證步驟..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="rollbackPlan" class="form-label">回滾計畫</label>
+                            <textarea class="form-control" id="rollbackPlan" name="rollbackPlan" rows="3"
+                                placeholder="如果部署失敗，請描述回滾計畫..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="deploymentNotes" class="form-label">部署備註</label>
+                            <textarea class="form-control" id="deploymentNotes" name="deploymentNotes" rows="2"
+                                placeholder="其他需要記錄的資訊..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" onclick="submitDeployment()">
+                        <i class="bi bi-check me-1"></i>提交部署記錄
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 批次部署模態框 -->
+    <div class="modal fade" id="batchDeploymentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-layers me-2"></i>批次系統部署
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="batchDeploymentForm">
+                        <!-- 選擇的需求清單 -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h6 class="mb-0">選擇的需求清單</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="selectedRequestsList">
+                                    <!-- 選擇的需求將由 JavaScript 動態生成 -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 批次部署資訊 -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="batchDeploymentDate" class="form-label">部署日期 <span
+                                        class="text-danger">*</span></label>
+                                <input type="date" class="form-control" id="batchDeploymentDate" name="deploymentDate"
+                                    required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="batchDeploymentTime" class="form-label">部署時間 <span
+                                        class="text-danger">*</span></label>
+                                <input type="time" class="form-control" id="batchDeploymentTime" name="deploymentTime"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="batchDeploymentEnvironment" class="form-label">部署環境 <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select" id="batchDeploymentEnvironment" name="deploymentEnvironment"
+                                    required>
+                                    <option value="">請選擇部署環境</option>
+                                    <option value="生產環境">生產環境</option>
+                                    <option value="預生產環境">預生產環境</option>
+                                    <option value="測試環境">測試環境</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="batchDeploymentMethod" class="form-label">部署方式 <span
+                                        class="text-danger">*</span></label>
+                                <select class="form-select" id="batchDeploymentMethod" name="deploymentMethod" required>
+                                    <option value="">請選擇部署方式</option>
+                                    <option value="自動部署">自動部署</option>
+                                    <option value="手動部署">手動部署</option>
+                                    <option value="藍綠部署">藍綠部署</option>
+                                    <option value="滾動部署">滾動部署</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="batchOperatorName" class="form-label">操作人員 <span
+                                    class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="batchOperatorName" name="operatorName"
+                                placeholder="請輸入操作人員姓名" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="batchNotes" class="form-label">批次備註</label>
+                            <textarea class="form-control" id="batchNotes" name="batchNotes" rows="3"
+                                placeholder="批次部署的相關說明..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" onclick="submitBatchDeployment()">
+                        <i class="bi bi-check me-1"></i>執行批次部署
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // 全域變數
+        let allRequests = [];
+        let filteredRequests = [];
+        let selectedRequests = [];
+        let currentRequestId = null;
+
+        // 頁面載入完成後執行
+        document.addEventListener('DOMContentLoaded', function () {
+            loadPendingDeploymentRequests();
+            loadDeploymentStatistics();
+
+            // 設定預設日期為今天
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('deploymentDate').value = today;
+            document.getElementById('batchDeploymentDate').value = today;
+
+            // 設定預設時間為現在
+            const now = new Date();
+            const timeString = now.getHours().toString().padStart(2, '0') + ':' +
+                now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('deploymentTime').value = timeString;
+            document.getElementById('batchDeploymentTime').value = timeString;
+        });
+
+        // 載入待上線需求
+        function loadPendingDeploymentRequests() {
+            showLoading();
+
+            google.script.run
+                .withSuccessHandler(handleLoadSuccess)
+                .withFailureHandler(handleLoadError)
+                .getPendingDeploymentRequests();
+        }
+
+        // 載入部署統計資訊
+        function loadDeploymentStatistics() {
+            google.script.run
+                .withSuccessHandler(handleStatsSuccess)
+                .withFailureHandler(handleStatsError)
+                .getDeploymentStatistics();
+        }
+
+        // 處理載入成功
+        function handleLoadSuccess(response) {
+            hideLoading();
+
+            if (response.success) {
+                allRequests = response.data || [];
+                filteredRequests = [...allRequests];
+                renderRequestsList();
+                updateSelectionUI();
+            } else {
+                showError(response.error || '載入需求失敗');
+            }
+        }
+
+        // 處理統計資訊載入成功
+        function handleStatsSuccess(response) {
+            if (response.success) {
+                const stats = response.data;
+                document.getElementById('totalPendingCount').textContent = stats.pendingDeployment;
+                document.getElementById('highPriorityCount').textContent = stats.highPriorityPending;
+                document.getElementById('avgWaitingDays').textContent = stats.avgWaitingDays;
+                document.getElementById('deployedToday').textContent = stats.deployedToday;
+            }
+        }
+
+        // 處理載入錯誤
+        function handleLoadError(error) {
+            hideLoading();
+            showError('載入需求時發生錯誤：' + error.toString());
+        }
+
+        // 處理統計資訊載入錯誤
+        function handleStatsError(error) {
+            console.error('載入統計資訊失敗：', error);
+        }
+
+        // 渲染需求清單
+        function renderRequestsList() {
+            const container = document.getElementById('requestsList');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filteredRequests.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            // 按優先級和 UAT 完成時間排序
+            const sortedRequests = [...filteredRequests].sort((a, b) => {
+                // 優先級排序：高 > 中 > 低
+                const priorityOrder = { '高': 3, '中': 2, '低': 1 };
+                const priorityDiff = priorityOrder[b.priority] - priorityOrder[a.priority];
+                if (priorityDiff !== 0) return priorityDiff;
+
+                // 相同優先級按最後更新時間排序（較早完成 UAT 的在前）
+                return new Date(a.last_updated) - new Date(b.last_updated);
+            });
+
+            container.innerHTML = sortedRequests.map(request => createRequestCard(request)).join('');
+        }
+
+        // 建立需求卡片
+        function createRequestCard(request) {
+            const priorityClass = getPriorityClass(request.priority);
+            const uatCompleteDate = new Date(request.last_updated);
+            const daysSinceUAT = Math.floor((new Date() - uatCompleteDate) / (1000 * 60 * 60 * 24));
+            const isSelected = selectedRequests.includes(request.request_id);
+
+            return `
+                <div class="request-card ${isSelected ? 'selected' : ''}" data-request-id="${request.request_id}">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-1 d-flex align-items-center">
+                                <input type="checkbox" class="form-check-input selection-checkbox" 
+                                       ${isSelected ? 'checked' : ''} 
+                                       onchange="toggleRequestSelection('${request.request_id}')">
+                            </div>
+                            <div class="col-md-7">
+                                <div class="d-flex align-items-start mb-2">
+                                    <h5 class="card-title mb-0 me-3">${escapeHtml(request.request_title)}</h5>
+                                    <span class="badge priority-badge ${priorityClass}">${request.priority}</span>
+                                </div>
+                                
+                                <div class="request-meta mb-2">
+                                    <span class="me-3">
+                                        <i class="bi bi-hash me-1"></i>${request.request_id}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-code-square me-1"></i>${request.dev_id}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-person me-1"></i>${escapeHtml(request.requester_name)}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-building me-1"></i>${escapeHtml(request.requester_unit)}
+                                    </span>
+                                    <span class="me-3">
+                                        <i class="bi bi-calendar-check me-1"></i>UAT完成: ${formatDate(uatCompleteDate)}
+                                    </span>
+                                    <span class="text-success">
+                                        <i class="bi bi-clock me-1"></i>等待 ${daysSinceUAT} 天
+                                    </span>
+                                </div>
+                                
+                                <div class="request-description text-muted">
+                                    ${escapeHtml(request.request_description)}
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 text-md-end">
+                                <button class="btn btn-outline-primary btn-action" 
+                                        onclick="viewRequestDetail('${request.request_id}')">
+                                    <i class="bi bi-eye me-1"></i>查看詳情
+                                </button>
+                                <button class="btn btn-success btn-action" 
+                                        onclick="startDeployment('${request.request_id}')">
+                                    <i class="bi bi-cloud-upload me-1"></i>開始部署
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 取得優先級樣式類別
+        function getPriorityClass(priority) {
+            switch (priority) {
+                case '高': return 'priority-high';
+                case '中': return 'priority-medium';
+                case '低': return 'priority-low';
+                default: return 'priority-medium';
+            }
+        }
+
+        // 切換需求選擇狀態
+        function toggleRequestSelection(requestId) {
+            const index = selectedRequests.indexOf(requestId);
+            if (index > -1) {
+                selectedRequests.splice(index, 1);
+            } else {
+                selectedRequests.push(requestId);
+            }
+
+            updateSelectionUI();
+            renderRequestsList(); // 重新渲染以更新選擇狀態
+        }
+
+        // 全選/取消全選
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+
+            if (selectAllCheckbox.checked) {
+                selectedRequests = filteredRequests.map(req => req.request_id);
+            } else {
+                selectedRequests = [];
+            }
+
+            updateSelectionUI();
+            renderRequestsList();
+        }
+
+        // 更新選擇相關的 UI
+        function updateSelectionUI() {
+            const selectionCount = selectedRequests.length;
+            const totalCount = filteredRequests.length;
+
+            // 更新選擇計數
+            document.getElementById('selectionCount').textContent = `已選擇 ${selectionCount} 個需求`;
+            document.getElementById('batchSelectionCount').textContent = `已選擇 ${selectionCount} 個需求`;
+
+            // 更新全選checkbox狀態
+            const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+            if (selectionCount === 0) {
+                selectAllCheckbox.indeterminate = false;
+                selectAllCheckbox.checked = false;
+            } else if (selectionCount === totalCount) {
+                selectAllCheckbox.indeterminate = false;
+                selectAllCheckbox.checked = true;
+            } else {
+                selectAllCheckbox.indeterminate = true;
+            }
+
+            // 顯示/隱藏批次操作區域
+            const batchActions = document.getElementById('batchActions');
+            if (selectionCount > 0) {
+                batchActions.classList.add('show');
+            } else {
+                batchActions.classList.remove('show');
+            }
+        }
+
+        // 清除選擇
+        function clearSelection() {
+            selectedRequests = [];
+            updateSelectionUI();
+            renderRequestsList();
+        }
+
+        // 查看需求詳情
+        function viewRequestDetail(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showError('找不到需求資料');
+                return;
+            }
+
+            currentRequestId = requestId;
+
+            // 載入完整的需求詳情
+            google.script.run
+                .withSuccessHandler(showRequestDetailModal)
+                .withFailureHandler(error => showError('載入需求詳情失敗：' + error.toString()))
+                .getDeploymentRequestDetail(requestId);
+        }
+
+        // 顯示需求詳情模態框
+        function showRequestDetailModal(response) {
+            if (!response.success) {
+                showError(response.error || '載入需求詳情失敗');
+                return;
+            }
+
+            const request = response.data;
+            const detailContent = document.getElementById('requestDetailContent');
+
+            detailContent.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>基本資訊</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>需求ID：</strong></td><td>${request.request_id}</td></tr>
+                            <tr><td><strong>開發ID：</strong></td><td>${request.dev_id}</td></tr>
+                            <tr><td><strong>狀態：</strong></td><td><span class="badge bg-success">${request.status}</span></td></tr>
+                            <tr><td><strong>優先級：</strong></td><td><span class="badge ${getPriorityClass(request.priority)}">${request.priority}</span></td></tr>
+                            <tr><td><strong>UAT完成時間：</strong></td><td>${formatDateTime(new Date(request.last_updated))}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>申請人資訊</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>姓名：</strong></td><td>${escapeHtml(request.requester_name)}</td></tr>
+                            <tr><td><strong>Email：</strong></td><td>${escapeHtml(request.requester_email)}</td></tr>
+                            <tr><td><strong>單位：</strong></td><td>${escapeHtml(request.requester_unit)}</td></tr>
+                            <tr><td><strong>預期完成：</strong></td><td>${request.expected_completion || '未指定'}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="mb-3">
+                    <h6>需求標題</h6>
+                    <p>${escapeHtml(request.request_title)}</p>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>需求描述</h6>
+                    <div class="border p-3 bg-light rounded">
+                        ${escapeHtml(request.request_description).replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>業務需求說明</h6>
+                    <div class="border p-3 bg-light rounded">
+                        ${escapeHtml(request.business_justification).replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                
+                ${request.development_notes ? `
+                <div class="mb-3">
+                    <h6>開發備註</h6>
+                    <div class="border p-3 bg-light rounded">
+                        ${escapeHtml(request.development_notes).replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${request.uat_notes ? `
+                <div class="mb-3">
+                    <h6>UAT 測試記錄</h6>
+                    <div class="border p-3 bg-light rounded">
+                        ${escapeHtml(request.uat_notes).replace(/\n/g, '<br>')}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+
+            const modal = new bootstrap.Modal(document.getElementById('requestDetailModal'));
+            modal.show();
+        }
+
+        // 開始部署
+        function startDeployment(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showError('找不到需求資料');
+                return;
+            }
+
+            currentRequestId = requestId;
+
+            // 填入需求基本資訊
+            document.getElementById('deploymentRequestId').value = requestId;
+            document.getElementById('deployRequestId').textContent = requestId;
+            document.getElementById('deployRequestTitle').textContent = request.request_title;
+
+            // 重置表單
+            document.getElementById('deploymentForm').reset();
+            document.getElementById('deploymentRequestId').value = requestId;
+
+            // 設定預設值
+            const today = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            const timeString = now.getHours().toString().padStart(2, '0') + ':' +
+                now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('deploymentDate').value = today;
+            document.getElementById('deploymentTime').value = timeString;
+
+            const modal = new bootstrap.Modal(document.getElementById('deploymentModal'));
+            modal.show();
+        }
+
+        // 顯示部署表單
+        function showDeploymentForm() {
+            if (!currentRequestId) {
+                showError('請先選擇需求');
+                return;
+            }
+
+            // 關閉詳情模態框
+            const detailModal = bootstrap.Modal.getInstance(document.getElementById('requestDetailModal'));
+            if (detailModal) {
+                detailModal.hide();
+            }
+
+            // 開始部署
+            startDeployment(currentRequestId);
+        }
+
+        // 提交部署記錄
+        function submitDeployment() {
+            const form = document.getElementById('deploymentForm');
+            const formData = new FormData(form);
+
+            // 驗證表單
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            // 準備提交資料
+            const deploymentData = {
+                requestId: formData.get('requestId'),
+                deploymentDate: formData.get('deploymentDate'),
+                deploymentTime: formData.get('deploymentTime'),
+                deploymentEnvironment: formData.get('deploymentEnvironment'),
+                deploymentMethod: formData.get('deploymentMethod'),
+                operatorName: formData.get('operatorName'),
+                deploymentSteps: formData.get('deploymentSteps'),
+                verificationSteps: formData.get('verificationSteps'),
+                rollbackPlan: formData.get('rollbackPlan'),
+                deploymentNotes: formData.get('deploymentNotes')
+            };
+
+            // 顯示載入狀態
+            const submitBtn = document.querySelector('#deploymentModal .btn-success');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>提交中...';
+            submitBtn.disabled = true;
+
+            google.script.run
+                .withSuccessHandler(function (response) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+
+                    if (response.success) {
+                        showSuccess(response.message);
+
+                        // 關閉模態框
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('deploymentModal'));
+                        modal.hide();
+
+                        // 重新載入資料
+                        loadPendingDeploymentRequests();
+                        loadDeploymentStatistics();
+                    } else {
+                        showError(response.error || '提交部署記錄失敗');
+                    }
+                })
+                .withFailureHandler(function (error) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    showError('提交部署記錄時發生錯誤：' + error.toString());
+                })
+                .submitSystemDeployment(deploymentData);
+        }
+
+        // 顯示批次部署模態框
+        function showBatchDeploymentModal() {
+            if (selectedRequests.length === 0) {
+                showError('請先選擇要部署的需求');
+                return;
+            }
+
+            // 更新選擇的需求清單
+            const selectedRequestsList = document.getElementById('selectedRequestsList');
+            const selectedRequestsData = allRequests.filter(req => selectedRequests.includes(req.request_id));
+
+            selectedRequestsList.innerHTML = selectedRequestsData.map(request => `
+                <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                    <div>
+                        <strong>${request.request_id}</strong> - ${escapeHtml(request.request_title)}
+                        <br>
+                        <small class="text-muted">${escapeHtml(request.requester_name)} (${escapeHtml(request.requester_unit)})</small>
+                    </div>
+                    <span class="badge ${getPriorityClass(request.priority)}">${request.priority}</span>
+                </div>
+            `).join('');
+
+            // 重置表單
+            document.getElementById('batchDeploymentForm').reset();
+
+            // 設定預設值
+            const today = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            const timeString = now.getHours().toString().padStart(2, '0') + ':' +
+                now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('batchDeploymentDate').value = today;
+            document.getElementById('batchDeploymentTime').value = timeString;
+
+            const modal = new bootstrap.Modal(document.getElementById('batchDeploymentModal'));
+            modal.show();
+        }
+
+        // 提交批次部署
+        function submitBatchDeployment() {
+            const form = document.getElementById('batchDeploymentForm');
+            const formData = new FormData(form);
+
+            // 驗證表單
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            if (selectedRequests.length === 0) {
+                showError('沒有選擇需求');
+                return;
+            }
+
+            // 準備提交資料
+            const batchData = {
+                requestIds: selectedRequests,
+                deploymentDate: formData.get('deploymentDate'),
+                deploymentTime: formData.get('deploymentTime'),
+                deploymentEnvironment: formData.get('deploymentEnvironment'),
+                deploymentMethod: formData.get('deploymentMethod'),
+                operatorName: formData.get('operatorName'),
+                batchNotes: formData.get('batchNotes')
+            };
+
+            // 顯示載入狀態
+            const submitBtn = document.querySelector('#batchDeploymentModal .btn-success');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>執行中...';
+            submitBtn.disabled = true;
+
+            google.script.run
+                .withSuccessHandler(function (response) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+
+                    if (response.success) {
+                        const summary = response.summary;
+                        let message = `批次部署完成！成功: ${summary.success} 個，失敗: ${summary.failed} 個`;
+
+                        if (summary.failed > 0) {
+                            message += '\n\n失敗原因：\n' + response.errors.join('\n');
+                            showWarning(message);
+                        } else {
+                            showSuccess(message);
+                        }
+
+                        // 關閉模態框
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('batchDeploymentModal'));
+                        modal.hide();
+
+                        // 清除選擇並重新載入資料
+                        clearSelection();
+                        loadPendingDeploymentRequests();
+                        loadDeploymentStatistics();
+                    } else {
+                        showError(response.error || '批次部署失敗');
+                    }
+                })
+                .withFailureHandler(function (error) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    showError('批次部署時發生錯誤：' + error.toString());
+                })
+                .submitBatchDeployment(batchData);
+        }
+
+        // 套用篩選
+        function applyFilters() {
+            const priorityFilter = document.getElementById('priorityFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+
+            filteredRequests = allRequests.filter(request => {
+                // 優先級篩選
+                if (priorityFilter && request.priority !== priorityFilter) {
+                    return false;
+                }
+
+                // 日期篩選
+                if (dateFilter) {
+                    const requestDate = new Date(request.last_updated);
+                    const now = new Date();
+
+                    switch (dateFilter) {
+                        case 'today':
+                            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                            const reqDate = new Date(requestDate.getFullYear(), requestDate.getMonth(), requestDate.getDate());
+                            if (reqDate.getTime() !== today.getTime()) return false;
+                            break;
+                        case 'week':
+                            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                            if (requestDate < weekAgo) return false;
+                            break;
+                        case 'month':
+                            const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+                            if (requestDate < monthAgo) return false;
+                            break;
+                    }
+                }
+
+                // 搜尋篩選
+                if (searchInput) {
+                    const searchFields = [
+                        request.request_title,
+                        request.request_description,
+                        request.requester_name,
+                        request.requester_unit,
+                        request.request_id,
+                        request.dev_id
+                    ].join(' ').toLowerCase();
+
+                    if (!searchFields.includes(searchInput)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            // 清除不在篩選結果中的選擇
+            selectedRequests = selectedRequests.filter(id =>
+                filteredRequests.some(req => req.request_id === id)
+            );
+
+            renderRequestsList();
+            updateSelectionUI();
+        }
+
+        // 清除篩選
+        function clearFilters() {
+            document.getElementById('priorityFilter').value = '';
+            document.getElementById('dateFilter').value = '';
+            document.getElementById('searchInput').value = '';
+
+            filteredRequests = [...allRequests];
+            renderRequestsList();
+            updateSelectionUI();
+        }
+
+        // 重新整理儀表板
+        function refreshDashboard() {
+            clearSelection();
+            loadPendingDeploymentRequests();
+            loadDeploymentStatistics();
+        }
+
+        // 返回首頁
+        function goHome() {
+            window.location.href = window.location.origin + window.location.pathname;
+        }
+
+        // 顯示載入狀態
+        function showLoading() {
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('requestsList').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('errorAlert').style.display = 'none';
+        }
+
+        // 隱藏載入狀態
+        function hideLoading() {
+            document.getElementById('loadingSpinner').style.display = 'none';
+            document.getElementById('requestsList').style.display = 'block';
+        }
+
+        // 顯示錯誤訊息
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorAlert').style.display = 'block';
+
+            // 3秒後自動隱藏
+            setTimeout(() => {
+                document.getElementById('errorAlert').style.display = 'none';
+            }, 5000);
+        }
+
+        // 顯示成功訊息
+        function showSuccess(message) {
+            // 建立成功提示
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-success alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                <strong>成功！</strong> ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            // 插入到頁面頂部
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+
+            // 3秒後自動移除
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 3000);
+        }
+
+        // 顯示警告訊息
+        function showWarning(message) {
+            // 建立警告提示
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-warning alert-dismissible fade show';
+            alertDiv.innerHTML = `
+                <strong>注意！</strong> ${message.replace(/\n/g, '<br>')}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            // 插入到頁面頂部
+            const container = document.querySelector('.container');
+            container.insertBefore(alertDiv, container.firstChild);
+
+            // 5秒後自動移除
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 5000);
+        }
+
+        // 工具函數
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('zh-TW');
+        }
+
+        function formatDateTime(date) {
+            return date.toLocaleString('zh-TW');
+        }
+    </script>
+</body>
+
+</html>

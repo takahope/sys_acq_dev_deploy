@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>開發需求申請表單 - TWHB-ISMS-004-044</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- 自定義樣式 -->
+    <link rel="stylesheet" href="styles/common.css">
+    
+    <style>
+        .form-section {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0.375rem;
+        }
+        
+        .form-section h5 {
+            color: #007bff;
+            margin-bottom: 1rem;
+        }
+        
+        .required-field::after {
+            content: " *";
+            color: #dc3545;
+        }
+        
+        .form-floating > .form-control:focus ~ label,
+        .form-floating > .form-control:not(:placeholder-shown) ~ label {
+            opacity: .65;
+            transform: scale(.85) translateY(-0.5rem) translateX(0.15rem);
+        }
+        
+        .character-count {
+            font-size: 0.8rem;
+            color: #6c757d;
+            text-align: right;
+            margin-top: 0.25rem;
+        }
+        
+        .character-count.warning {
+            color: #ffc107;
+        }
+        
+        .character-count.danger {
+            color: #dc3545;
+        }
+        
+        .form-help {
+            font-size: 0.875rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        
+        .priority-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+        
+        .priority-high {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .priority-medium {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        
+        .priority-low {
+            background-color: #28a745;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <!-- 表單標題 -->
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-file-earmark-plus me-3" style="font-size: 1.5rem;"></i>
+                            <div>
+                                <h4 class="mb-0">開發需求申請表單</h4>
+                                <small class="opacity-75">TWHB-ISMS-004-044</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            請詳細填寫以下資訊，所有標示 <span class="text-danger">*</span> 的欄位為必填項目。
+                            提交後系統將自動產生需求ID，請妥善保存以便後續查詢。
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主要表單 -->
+                <form id="developmentRequestForm" 
+                      data-submit-function="submitDevelopmentRequest"
+                      data-reset-on-success="false">
+                    
+                    <!-- 申請人資訊區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-person-circle me-2"></i>申請人資訊</h5>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" 
+                                                   class="form-control" 
+                                                   id="requesterName" 
+                                                   name="requesterName"
+                                                   placeholder="申請人姓名"
+                                                   data-validate="required|minLength:2|maxLength:50">
+                                            <label for="requesterName" class="required-field">申請人姓名</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-floating">
+                                            <input type="email" 
+                                                   class="form-control" 
+                                                   id="requesterEmail" 
+                                                   name="requesterEmail"
+                                                   placeholder="申請人電子郵件"
+                                                   data-validate="required|email">
+                                            <label for="requesterEmail" class="required-field">申請人電子郵件</label>
+                                        </div>
+                                        <div class="form-help">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            系統將使用此電子郵件發送狀態通知
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-floating">
+                                            <input type="text" 
+                                                   class="form-control" 
+                                                   id="department" 
+                                                   name="department"
+                                                   placeholder="申請單位/部門"
+                                                   data-validate="required|maxLength:100">
+                                            <label for="department" class="required-field">申請單位/部門</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-floating">
+                                            <input type="tel" 
+                                                   class="form-control" 
+                                                   id="contactPhone" 
+                                                   name="contactPhone"
+                                                   placeholder="聯絡電話"
+                                                   data-validate="maxLength:20">
+                                            <label for="contactPhone">聯絡電話</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 需求基本資訊區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-clipboard-data me-2"></i>需求基本資訊</h5>
+                                
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <input type="text" 
+                                               class="form-control" 
+                                               id="requestTitle" 
+                                               name="requestTitle"
+                                               placeholder="需求標題"
+                                               data-validate="required|minLength:5|maxLength:200"
+                                               maxlength="200">
+                                        <label for="requestTitle" class="required-field">需求標題</label>
+                                    </div>
+                                    <div class="character-count" id="titleCount">0/200</div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <select class="form-select" 
+                                                    id="requestType" 
+                                                    name="requestType"
+                                                    data-validate="required">
+                                                <option value="">請選擇需求類型</option>
+                                                <option value="new_system">新系統開發</option>
+                                                <option value="system_enhancement">系統功能增強</option>
+                                                <option value="system_modification">系統功能修改</option>
+                                                <option value="bug_fix">系統錯誤修正</option>
+                                                <option value="data_migration">資料轉換/移轉</option>
+                                                <option value="integration">系統整合</option>
+                                                <option value="maintenance">系統維護</option>
+                                                <option value="other">其他</option>
+                                            </select>
+                                            <label for="requestType" class="required-field">需求類型</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <select class="form-select" 
+                                                    id="priority" 
+                                                    name="priority"
+                                                    data-validate="required">
+                                                <option value="">請選擇優先級</option>
+                                                <option value="high">高 - 緊急且重要</option>
+                                                <option value="medium">中 - 重要但不緊急</option>
+                                                <option value="low">低 - 一般需求</option>
+                                            </select>
+                                            <label for="priority" class="required-field">優先級</label>
+                                        </div>
+                                        <div class="form-help">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            高優先級需求將優先處理
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="businessBackground" 
+                                                  name="businessBackground"
+                                                  placeholder="業務背景說明"
+                                                  style="height: 120px"
+                                                  data-validate="required|minLength:20|maxLength:1000"
+                                                  maxlength="1000"></textarea>
+                                        <label for="businessBackground" class="required-field">業務背景說明</label>
+                                    </div>
+                                    <div class="character-count" id="backgroundCount">0/1000</div>
+                                    <div class="form-help">
+                                        請說明此需求的業務背景、目前遇到的問題或改善目標
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 需求詳細描述區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-list-task me-2"></i>需求詳細描述</h5>
+                                
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="functionalRequirements" 
+                                                  name="functionalRequirements"
+                                                  placeholder="功能需求描述"
+                                                  style="height: 150px"
+                                                  data-validate="required|minLength:30|maxLength:2000"
+                                                  maxlength="2000"></textarea>
+                                        <label for="functionalRequirements" class="required-field">功能需求描述</label>
+                                    </div>
+                                    <div class="character-count" id="functionalCount">0/2000</div>
+                                    <div class="form-help">
+                                        請詳細描述所需的功能，包括輸入、處理、輸出等具體要求
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="nonFunctionalRequirements" 
+                                                  name="nonFunctionalRequirements"
+                                                  placeholder="非功能性需求"
+                                                  style="height: 100px"
+                                                  data-validate="maxLength:1000"
+                                                  maxlength="1000"></textarea>
+                                        <label for="nonFunctionalRequirements">非功能性需求</label>
+                                    </div>
+                                    <div class="character-count" id="nonFunctionalCount">0/1000</div>
+                                    <div class="form-help">
+                                        如效能要求、安全性要求、可用性要求等（選填）
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="acceptanceCriteria" 
+                                                  name="acceptanceCriteria"
+                                                  placeholder="驗收標準"
+                                                  style="height: 120px"
+                                                  data-validate="required|minLength:20|maxLength:1500"
+                                                  maxlength="1500"></textarea>
+                                        <label for="acceptanceCriteria" class="required-field">驗收標準</label>
+                                    </div>
+                                    <div class="character-count" id="acceptanceCount">0/1500</div>
+                                    <div class="form-help">
+                                        請明確定義如何判斷此需求已完成並符合要求
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 時程與資源區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-calendar-event me-2"></i>時程與資源需求</h5>
+                                
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <input type="date" 
+                                                   class="form-control" 
+                                                   id="expectedStartDate" 
+                                                   name="expectedStartDate"
+                                                   data-validate="required">
+                                            <label for="expectedStartDate" class="required-field">預期開始日期</label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-md-6">
+                                        <div class="form-floating">
+                                            <input type="date" 
+                                                   class="form-control" 
+                                                   id="expectedCompletionDate" 
+                                                   name="expectedCompletionDate"
+                                                   data-validate="required">
+                                            <label for="expectedCompletionDate" class="required-field">預期完成日期</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="resourceRequirements" 
+                                                  name="resourceRequirements"
+                                                  placeholder="資源需求說明"
+                                                  style="height: 100px"
+                                                  data-validate="maxLength:800"
+                                                  maxlength="800"></textarea>
+                                        <label for="resourceRequirements">資源需求說明</label>
+                                    </div>
+                                    <div class="character-count" id="resourceCount">0/800</div>
+                                    <div class="form-help">
+                                        如需要特定硬體、軟體、人力資源等，請在此說明（選填）
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <select class="form-select" 
+                                                id="estimatedEffort" 
+                                                name="estimatedEffort">
+                                            <option value="">請選擇預估工作量</option>
+                                            <option value="small">小型（1-2週）</option>
+                                            <option value="medium">中型（3-6週）</option>
+                                            <option value="large">大型（7-12週）</option>
+                                            <option value="extra_large">特大型（超過12週）</option>
+                                            <option value="unknown">無法估計</option>
+                                        </select>
+                                        <label for="estimatedEffort">預估工作量</label>
+                                    </div>
+                                    <div class="form-help">
+                                        此為初步估計，實際工作量將由開發單位評估確認
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 影響評估區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-diagram-3 me-2"></i>影響評估</h5>
+                                
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="impactedSystems" 
+                                                  name="impactedSystems"
+                                                  placeholder="受影響的系統"
+                                                  style="height: 100px"
+                                                  data-validate="maxLength:800"
+                                                  maxlength="800"></textarea>
+                                        <label for="impactedSystems">受影響的系統</label>
+                                    </div>
+                                    <div class="character-count" id="systemsCount">0/800</div>
+                                    <div class="form-help">
+                                        請列出可能受到此需求影響的現有系統或模組
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="riskAssessment" 
+                                                  name="riskAssessment"
+                                                  placeholder="風險評估"
+                                                  style="height: 100px"
+                                                  data-validate="maxLength:800"
+                                                  maxlength="800"></textarea>
+                                        <label for="riskAssessment">風險評估</label>
+                                    </div>
+                                    <div class="character-count" id="riskCount">0/800</div>
+                                    <div class="form-help">
+                                        請說明可能的風險及建議的因應措施（選填）
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 附加資訊區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-plus-circle me-2"></i>附加資訊</h5>
+                                
+                                <div class="mb-3">
+                                    <div class="form-floating">
+                                        <textarea class="form-control" 
+                                                  id="additionalInfo" 
+                                                  name="additionalInfo"
+                                                  placeholder="其他補充說明"
+                                                  style="height: 100px"
+                                                  data-validate="maxLength:1000"
+                                                  maxlength="1000"></textarea>
+                                        <label for="additionalInfo">其他補充說明</label>
+                                    </div>
+                                    <div class="character-count" id="additionalCount">0/1000</div>
+                                    <div class="form-help">
+                                        任何其他相關資訊或特殊要求（選填）
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">相關文件或參考資料</label>
+                                    <div class="form-control" style="height: auto; padding: 0.75rem;">
+                                        <div class="form-help mb-2">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            如有相關文件，請在提交後透過電子郵件提供給開發單位
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="hasDocuments" name="hasDocuments">
+                                            <label class="form-check-label" for="hasDocuments">
+                                                我有相關文件需要提供
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 確認與提交區塊 -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <div class="form-section">
+                                <h5><i class="bi bi-check-circle me-2"></i>確認與提交</h5>
+                                
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    <strong>提交前請確認：</strong>
+                                    <ul class="mb-0 mt-2">
+                                        <li>所有必填欄位已正確填寫</li>
+                                        <li>需求描述清楚且完整</li>
+                                        <li>驗收標準明確可執行</li>
+                                        <li>時程安排合理可行</li>
+                                    </ul>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" 
+                                           type="checkbox" 
+                                           id="confirmAccuracy" 
+                                           name="confirmAccuracy"
+                                           data-validate="required">
+                                    <label class="form-check-label required-field" for="confirmAccuracy">
+                                        我確認以上資訊正確無誤，並了解提交後將進入正式開發流程
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-4">
+                                    <input class="form-check-input" 
+                                           type="checkbox" 
+                                           id="agreeToProcess" 
+                                           name="agreeToProcess"
+                                           data-validate="required">
+                                    <label class="form-check-label required-field" for="agreeToProcess">
+                                        我同意遵循系統開發流程規範，配合後續評估、測試等作業
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 提交按鈕區域 -->
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                <button type="button" 
+                                        class="btn btn-secondary me-md-2" 
+                                        onclick="resetForm()">
+                                    <i class="bi bi-arrow-clockwise me-2"></i>重置表單
+                                </button>
+                                <button type="button" 
+                                        class="btn btn-outline-primary me-md-2" 
+                                        onclick="saveDraft()">
+                                    <i class="bi bi-save me-2"></i>儲存草稿
+                                </button>
+                                <button type="submit" 
+                                        class="btn btn-primary"
+                                        data-original-text="<i class='bi bi-send me-2'></i>提交申請">
+                                    <i class="bi bi-send me-2"></i>提交申請
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- 錯誤訊息對應表 -->
+    <?!= include('error-messages') ?>
+    
+    <!-- 前端錯誤處理器 -->
+    <?!= include('frontend-error-handler') ?>
+    
+    <!-- 表單處理框架 -->
+    <?!= include('FormHandler') ?>
+    
+    <!-- 共用函數庫 -->
+    <?!= include('common') ?>
+
+    <script>
+        // 表單處理器實例
+        let formHandler;
+
+        // 頁面載入完成後初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeForm();
+            setupFormEnhancements();
+            loadDraftIfExists();
+        });
+
+        /**
+         * 初始化表單
+         */
+        function initializeForm() {
+            // 初始化表單處理器
+            formHandler = initFormHandler('#developmentRequestForm', {
+                validateOnBlur: true,
+                validateOnInput: false,
+                showSuccessMessage: true,
+                showErrorMessage: true
+            });
+
+            // 設定日期欄位的最小值
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('expectedStartDate').setAttribute('min', today);
+            document.getElementById('expectedCompletionDate').setAttribute('min', today);
+
+            // 預填申請人資訊（如果已登入）
+            prefillUserInfo();
+        }
+
+        /**
+         * 設定表單增強功能
+         */
+        function setupFormEnhancements() {
+            // 設定字元計數器
+            setupCharacterCounters();
+            
+            // 設定優先級顯示
+            setupPriorityDisplay();
+            
+            // 設定日期驗證
+            setupDateValidation();
+            
+            // 設定自動儲存
+            setupAutoSave();
+        }
+
+        /**
+         * 設定字元計數器
+         */
+        function setupCharacterCounters() {
+            const textFields = [
+                { id: 'requestTitle', counterId: 'titleCount', maxLength: 200 },
+                { id: 'businessBackground', counterId: 'backgroundCount', maxLength: 1000 },
+                { id: 'functionalRequirements', counterId: 'functionalCount', maxLength: 2000 },
+                { id: 'nonFunctionalRequirements', counterId: 'nonFunctionalCount', maxLength: 1000 },
+                { id: 'acceptanceCriteria', counterId: 'acceptanceCount', maxLength: 1500 },
+                { id: 'resourceRequirements', counterId: 'resourceCount', maxLength: 800 },
+                { id: 'impactedSystems', counterId: 'systemsCount', maxLength: 800 },
+                { id: 'riskAssessment', counterId: 'riskCount', maxLength: 800 },
+                { id: 'additionalInfo', counterId: 'additionalCount', maxLength: 1000 }
+            ];
+
+            textFields.forEach(field => {
+                const input = document.getElementById(field.id);
+                const counter = document.getElementById(field.counterId);
+                
+                if (input && counter) {
+                    input.addEventListener('input', function() {
+                        updateCharacterCount(input, counter, field.maxLength);
+                    });
+                    
+                    // 初始化計數
+                    updateCharacterCount(input, counter, field.maxLength);
+                }
+            });
+        }
+
+        /**
+         * 更新字元計數
+         */
+        function updateCharacterCount(input, counter, maxLength) {
+            const currentLength = input.value.length;
+            counter.textContent = `${currentLength}/${maxLength}`;
+            
+            // 根據使用比例設定樣式
+            const percentage = (currentLength / maxLength) * 100;
+            
+            counter.classList.remove('warning', 'danger');
+            
+            if (percentage >= 90) {
+                counter.classList.add('danger');
+            } else if (percentage >= 75) {
+                counter.classList.add('warning');
+            }
+        }
+
+        /**
+         * 設定優先級顯示
+         */
+        function setupPriorityDisplay() {
+            const prioritySelect = document.getElementById('priority');
+            
+            prioritySelect.addEventListener('change', function() {
+                updatePriorityDisplay(this.value);
+            });
+        }
+
+        /**
+         * 更新優先級顯示
+         */
+        function updatePriorityDisplay(priority) {
+            // 移除現有的優先級標籤
+            const existingBadge = document.querySelector('.priority-badge');
+            if (existingBadge) {
+                existingBadge.remove();
+            }
+
+            if (priority) {
+                const priorityLabel = document.querySelector('label[for="priority"]');
+                const badge = document.createElement('span');
+                badge.className = `priority-badge priority-${priority}`;
+                
+                const priorityText = {
+                    'high': '高優先級',
+                    'medium': '中優先級',
+                    'low': '低優先級'
+                };
+                
+                badge.textContent = priorityText[priority];
+                priorityLabel.appendChild(badge);
+            }
+        }
+
+        /**
+         * 設定日期驗證
+         */
+        function setupDateValidation() {
+            const startDateInput = document.getElementById('expectedStartDate');
+            const endDateInput = document.getElementById('expectedCompletionDate');
+
+            startDateInput.addEventListener('change', function() {
+                if (this.value) {
+                    endDateInput.setAttribute('min', this.value);
+                    
+                    // 如果結束日期早於開始日期，清空結束日期
+                    if (endDateInput.value && endDateInput.value < this.value) {
+                        endDateInput.value = '';
+                        showWarning('預期完成日期不能早於開始日期，請重新選擇');
+                    }
+                }
+            });
+
+            endDateInput.addEventListener('change', function() {
+                if (startDateInput.value && this.value < startDateInput.value) {
+                    this.value = '';
+                    showError('預期完成日期不能早於開始日期');
+                }
+            });
+        }
+
+        /**
+         * 設定自動儲存
+         */
+        function setupAutoSave() {
+            let autoSaveTimer;
+            const form = document.getElementById('developmentRequestForm');
+            
+            form.addEventListener('input', function() {
+                clearTimeout(autoSaveTimer);
+                autoSaveTimer = setTimeout(() => {
+                    saveDraftSilently();
+                }, 30000); // 30秒後自動儲存
+            });
+        }
+
+        /**
+         * 預填使用者資訊
+         */
+        function prefillUserInfo() {
+            // 這裡會從 Google Apps Script 取得使用者資訊
+            // 暫時使用模擬資料
+            if (typeof getCurrentUser === 'function') {
+                getCurrentUser()
+                    .then(user => {
+                        if (user.email) {
+                            document.getElementById('requesterEmail').value = user.email;
+                        }
+                        if (user.name) {
+                            document.getElementById('requesterName').value = user.name;
+                        }
+                    })
+                    .catch(error => {
+                        console.warn('無法取得使用者資訊:', error);
+                    });
+            }
+        }
+
+        /**
+         * 重置表單
+         */
+        function resetForm() {
+            if (confirm('確定要重置表單嗎？所有已填寫的資料將會遺失。')) {
+                formHandler.resetForm();
+                
+                // 重置字元計數器
+                document.querySelectorAll('.character-count').forEach(counter => {
+                    const maxLength = counter.textContent.split('/')[1];
+                    counter.textContent = `0/${maxLength}`;
+                    counter.classList.remove('warning', 'danger');
+                });
+                
+                // 移除優先級標籤
+                const priorityBadge = document.querySelector('.priority-badge');
+                if (priorityBadge) {
+                    priorityBadge.remove();
+                }
+                
+                // 清除草稿
+                clearDraft();
+                
+                showInfo('表單已重置');
+            }
+        }
+
+        /**
+         * 儲存草稿
+         */
+        function saveDraft() {
+            const formData = formHandler.getFormData();
+            
+            try {
+                localStorage.setItem('developmentRequestDraft', JSON.stringify({
+                    data: formData,
+                    timestamp: new Date().toISOString()
+                }));
+                
+                showSuccess('草稿已儲存');
+            } catch (error) {
+                console.error('儲存草稿失敗:', error);
+                showError('儲存草稿失敗');
+            }
+        }
+
+        /**
+         * 靜默儲存草稿
+         */
+        function saveDraftSilently() {
+            const formData = formHandler.getFormData();
+            
+            try {
+                localStorage.setItem('developmentRequestDraft', JSON.stringify({
+                    data: formData,
+                    timestamp: new Date().toISOString(),
+                    autoSaved: true
+                }));
+            } catch (error) {
+                console.warn('自動儲存草稿失敗:', error);
+            }
+        }
+
+        /**
+         * 載入草稿
+         */
+        function loadDraftIfExists() {
+            try {
+                const draftData = localStorage.getItem('developmentRequestDraft');
+                
+                if (draftData) {
+                    const draft = JSON.parse(draftData);
+                    const draftAge = new Date() - new Date(draft.timestamp);
+                    
+                    // 如果草稿超過24小時，詢問是否載入
+                    if (draftAge > 24 * 60 * 60 * 1000) {
+                        if (confirm('發現超過24小時的草稿，是否要載入？')) {
+                            loadDraft(draft.data);
+                        }
+                    } else {
+                        // 自動載入較新的草稿
+                        loadDraft(draft.data);
+                        
+                        if (draft.autoSaved) {
+                            showInfo('已自動載入先前儲存的草稿');
+                        } else {
+                            showInfo('已載入先前儲存的草稿');
+                        }
+                    }
+                }
+            } catch (error) {
+                console.warn('載入草稿失敗:', error);
+            }
+        }
+
+        /**
+         * 載入草稿資料
+         */
+        function loadDraft(data) {
+            Object.keys(data).forEach(key => {
+                const field = document.querySelector(`[name="${key}"]`);
+                if (field) {
+                    if (field.type === 'checkbox') {
+                        field.checked = data[key] === 'on' || data[key] === true;
+                    } else {
+                        field.value = data[key];
+                    }
+                    
+                    // 觸發事件以更新相關UI
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                    field.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
+
+        /**
+         * 清除草稿
+         */
+        function clearDraft() {
+            try {
+                localStorage.removeItem('developmentRequestDraft');
+            } catch (error) {
+                console.warn('清除草稿失敗:', error);
+            }
+        }
+
+        /**
+         * 表單提交成功處理
+         */
+        document.getElementById('developmentRequestForm').addEventListener('formSuccess', function(event) {
+            const result = event.detail;
+            
+            // 清除草稿
+            clearDraft();
+            
+            // 顯示成功訊息和需求ID
+            if (result.requestId) {
+                showSuccess(`需求申請提交成功！<br>您的需求ID是：<strong>${result.requestId}</strong><br>請記錄此ID以便後續查詢。`);
+                
+                // 3秒後詢問是否要查看申請狀態
+                setTimeout(() => {
+                    if (confirm('是否要查看申請狀態？')) {
+                        // 導向到我的申請頁面
+                        window.location.href = 'my-requests.html?highlight=' + result.requestId;
+                    }
+                }, 3000);
+            }
+        });
+
+        /**
+         * 表單提交錯誤處理
+         */
+        document.getElementById('developmentRequestForm').addEventListener('formError', function(event) {
+            const error = event.detail;
+            console.error('表單提交錯誤:', error);
+            
+            // 根據錯誤類型顯示不同訊息
+            if (error.message.includes('網路')) {
+                showError('網路連線異常，請檢查網路連線後重試');
+            } else if (error.message.includes('權限')) {
+                showError('您沒有權限執行此操作，請聯絡系統管理員');
+            } else {
+                showError('提交失敗：' + error.message);
+            }
+        });
+
+        // 模擬 Google Apps Script 環境（開發測試用）
+        if (typeof google === 'undefined') {
+            window.google = {
+                script: {
+                    run: {
+                        withSuccessHandler: function(callback) {
+                            return {
+                                withFailureHandler: function(errorCallback) {
+                                    return {
+                                        submitDevelopmentRequest: function(data) {
+                                            // 模擬提交處理
+                                            console.log('模擬提交開發需求:', data);
+                                            setTimeout(() => {
+                                                if (Math.random() > 0.1) { // 90% 成功率
+                                                    const requestId = 'REQ-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+                                                    callback({
+                                                        success: true,
+                                                        message: '需求申請提交成功！',
+                                                        requestId: requestId,
+                                                        status: 'under_evaluation',
+                                                        submissionTime: new Date().toISOString(),
+                                                        data: data
+                                                    });
+                                                } else {
+                                                    errorCallback({ 
+                                                        message: '伺服器暫時無法處理請求，請稍後再試' 
+                                                    });
+                                                }
+                                            }, 2000);
+                                        }
+                                    };
+                                }
+                            };
+                        }
+                    }
+                }
+            };
+            
+            // 模擬取得使用者資訊
+            window.getCurrentUser = function() {
+                return Promise.resolve({
+                    email: 'user@example.com',
+                    name: '測試使用者'
+                });
+            };
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,678 @@
+<script>
+/**
+ * 前端錯誤處理模組
+ * 提供前端錯誤捕獲、顯示和使用者友善的錯誤處理機制
+ */
+
+// ==================== 錯誤處理類別 ====================
+
+/**
+ * 前端錯誤處理器
+ */
+class FrontendErrorHandler {
+    
+    constructor() {
+        this.errorQueue = [];
+        this.isInitialized = false;
+        this.retryAttempts = new Map();
+        this.maxRetryAttempts = 3;
+        this.retryDelay = 1000;
+        
+        this.init();
+    }
+    
+    /**
+     * 初始化錯誤處理器
+     */
+    init() {
+        if (this.isInitialized) return;
+        
+        // 設定全域錯誤處理
+        this.setupGlobalErrorHandlers();
+        
+        // 建立錯誤顯示容器
+        this.createErrorContainer();
+        
+        this.isInitialized = true;
+        console.log('前端錯誤處理器已初始化');
+    }
+    
+    /**
+     * 設定全域錯誤處理器
+     */
+    setupGlobalErrorHandlers() {
+        // JavaScript 錯誤處理
+        window.addEventListener('error', (event) => {
+            this.handleJavaScriptError(event.error, event.filename, event.lineno, event.colno);
+        });
+        
+        // Promise 拒絕處理
+        window.addEventListener('unhandledrejection', (event) => {
+            this.handlePromiseRejection(event.reason);
+            event.preventDefault(); // 防止在控制台顯示
+        });
+        
+        // 資源載入錯誤處理
+        window.addEventListener('error', (event) => {
+            if (event.target !== window) {
+                this.handleResourceError(event.target);
+            }
+        }, true);
+    }
+    
+    /**
+     * 建立錯誤顯示容器
+     */
+    createErrorContainer() {
+        if (document.getElementById('error-container')) return;
+        
+        const container = document.createElement('div');
+        container.id = 'error-container';
+        container.className = 'error-container';
+        container.innerHTML = `
+            <div class="error-overlay" id="error-overlay" style="display: none;">
+                <div class="error-modal">
+                    <div class="error-header">
+                        <h4 class="error-title" id="error-title">系統錯誤</h4>
+                        <button class="error-close" id="error-close">&times;</button>
+                    </div>
+                    <div class="error-body">
+                        <div class="error-message" id="error-message"></div>
+                        <div class="error-details" id="error-details" style="display: none;"></div>
+                    </div>
+                    <div class="error-footer">
+                        <button class="btn btn-secondary" id="error-details-toggle">顯示詳細資訊</button>
+                        <button class="btn btn-primary" id="error-retry" style="display: none;">重試</button>
+                        <button class="btn btn-primary" id="error-ok">確定</button>
+                    </div>
+                </div>
+            </div>
+            <div class="toast-container" id="toast-container"></div>
+        `;
+        
+        document.body.appendChild(container);
+        this.bindErrorContainerEvents();
+        this.addErrorStyles();
+    }
+    
+    /**
+     * 綁定錯誤容器事件
+     */
+    bindErrorContainerEvents() {
+        const overlay = document.getElementById('error-overlay');
+        const closeBtn = document.getElementById('error-close');
+        const okBtn = document.getElementById('error-ok');
+        const retryBtn = document.getElementById('error-retry');
+        const detailsToggle = document.getElementById('error-details-toggle');
+        const details = document.getElementById('error-details');
+        
+        // 關閉錯誤對話框
+        const closeError = () => {
+            overlay.style.display = 'none';
+            document.body.classList.remove('error-modal-open');
+        };
+        
+        closeBtn.addEventListener('click', closeError);
+        okBtn.addEventListener('click', closeError);
+        
+        // 重試按鈕
+        retryBtn.addEventListener('click', () => {
+            const retryCallback = retryBtn.retryCallback;
+            if (retryCallback && typeof retryCallback === 'function') {
+                closeError();
+                retryCallback();
+            }
+        });
+        
+        // 詳細資訊切換
+        detailsToggle.addEventListener('click', () => {
+            const isVisible = details.style.display !== 'none';
+            details.style.display = isVisible ? 'none' : 'block';
+            detailsToggle.textContent = isVisible ? '顯示詳細資訊' : '隱藏詳細資訊';
+        });
+        
+        // 點擊背景關閉
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) {
+                closeError();
+            }
+        });
+    }
+    
+    /**
+     * 添加錯誤樣式
+     */
+    addErrorStyles() {
+        if (document.getElementById('error-handler-styles')) return;
+        
+        const style = document.createElement('style');
+        style.id = 'error-handler-styles';
+        style.textContent = `
+            .error-container {
+                position: fixed;
+                top: 0;
+                left: 0;
+                z-index: 10000;
+                pointer-events: none;
+            }
+            
+            .error-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                pointer-events: all;
+                z-index: 10001;
+            }
+            
+            .error-modal {
+                background: white;
+                border-radius: 8px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+                max-width: 500px;
+                width: 90%;
+                max-height: 80vh;
+                overflow: hidden;
+                animation: errorModalSlideIn 0.3s ease-out;
+            }
+            
+            @keyframes errorModalSlideIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(-50px) scale(0.9);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+            
+            .error-header {
+                background: #dc3545;
+                color: white;
+                padding: 1rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .error-title {
+                margin: 0;
+                font-size: 1.1rem;
+                font-weight: 600;
+            }
+            
+            .error-close {
+                background: none;
+                border: none;
+                color: white;
+                font-size: 1.5rem;
+                cursor: pointer;
+                padding: 0;
+                width: 30px;
+                height: 30px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border-radius: 4px;
+                transition: background-color 0.2s;
+            }
+            
+            .error-close:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+            
+            .error-body {
+                padding: 1.5rem;
+                max-height: 400px;
+                overflow-y: auto;
+            }
+            
+            .error-message {
+                font-size: 1rem;
+                line-height: 1.5;
+                color: #333;
+                margin-bottom: 1rem;
+            }
+            
+            .error-details {
+                background: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 4px;
+                padding: 1rem;
+                font-family: 'Courier New', monospace;
+                font-size: 0.875rem;
+                color: #666;
+                white-space: pre-wrap;
+                word-break: break-word;
+                max-height: 200px;
+                overflow-y: auto;
+            }
+            
+            .error-footer {
+                background: #f8f9fa;
+                padding: 1rem;
+                display: flex;
+                justify-content: flex-end;
+                gap: 0.5rem;
+                border-top: 1px solid #dee2e6;
+            }
+            
+            .error-footer .btn {
+                padding: 0.5rem 1rem;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                font-size: 0.875rem;
+                transition: background-color 0.2s;
+            }
+            
+            .error-footer .btn-primary {
+                background: #007bff;
+                color: white;
+            }
+            
+            .error-footer .btn-primary:hover {
+                background: #0056b3;
+            }
+            
+            .error-footer .btn-secondary {
+                background: #6c757d;
+                color: white;
+            }
+            
+            .error-footer .btn-secondary:hover {
+                background: #545b62;
+            }
+            
+            .toast-container {
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 10002;
+                pointer-events: none;
+            }
+            
+            .toast {
+                background: white;
+                border-radius: 8px;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+                margin-bottom: 10px;
+                overflow: hidden;
+                animation: toastSlideIn 0.3s ease-out;
+                pointer-events: all;
+                min-width: 300px;
+                max-width: 400px;
+            }
+            
+            @keyframes toastSlideIn {
+                from {
+                    opacity: 0;
+                    transform: translateX(100%);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateX(0);
+                }
+            }
+            
+            .toast.toast-error {
+                border-left: 4px solid #dc3545;
+            }
+            
+            .toast.toast-warning {
+                border-left: 4px solid #ffc107;
+            }
+            
+            .toast.toast-info {
+                border-left: 4px solid #17a2b8;
+            }
+            
+            .toast-header {
+                padding: 0.75rem 1rem;
+                background: #f8f9fa;
+                border-bottom: 1px solid #dee2e6;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .toast-title {
+                font-weight: 600;
+                font-size: 0.875rem;
+                margin: 0;
+            }
+            
+            .toast-close {
+                background: none;
+                border: none;
+                font-size: 1.2rem;
+                cursor: pointer;
+                color: #6c757d;
+                padding: 0;
+                width: 20px;
+                height: 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            
+            .toast-body {
+                padding: 1rem;
+                font-size: 0.875rem;
+                line-height: 1.4;
+            }
+            
+            body.error-modal-open {
+                overflow: hidden;
+            }
+        `;
+        
+        document.head.appendChild(style);
+    }
+    
+    /**
+     * 處理 JavaScript 錯誤
+     */
+    handleJavaScriptError(error, filename, lineno, colno) {
+        const errorInfo = {
+            type: 'JavaScript Error',
+            message: error?.message || '未知的 JavaScript 錯誤',
+            filename: filename || 'unknown',
+            line: lineno || 0,
+            column: colno || 0,
+            stack: error?.stack || '',
+            timestamp: new Date().toISOString()
+        };
+        
+        console.error('JavaScript 錯誤:', errorInfo);
+        
+        // 顯示使用者友善的錯誤訊息
+        this.showToast('系統發生錯誤', '頁面執行時發生錯誤，請重新整理頁面', 'error');
+        
+        // 記錄錯誤到後端
+        this.logErrorToServer(errorInfo);
+    }
+    
+    /**
+     * 處理 Promise 拒絕
+     */
+    handlePromiseRejection(reason) {
+        const errorInfo = {
+            type: 'Promise Rejection',
+            message: reason?.message || reason || '未處理的 Promise 拒絕',
+            stack: reason?.stack || '',
+            timestamp: new Date().toISOString()
+        };
+        
+        console.error('Promise 拒絕:', errorInfo);
+        
+        // 記錄錯誤到後端
+        this.logErrorToServer(errorInfo);
+    }
+    
+    /**
+     * 處理資源載入錯誤
+     */
+    handleResourceError(element) {
+        const errorInfo = {
+            type: 'Resource Error',
+            tagName: element.tagName,
+            src: element.src || element.href || '',
+            message: `無法載入資源: ${element.tagName}`,
+            timestamp: new Date().toISOString()
+        };
+        
+        console.error('資源載入錯誤:', errorInfo);
+        
+        // 對於重要資源顯示錯誤訊息
+        if (['SCRIPT', 'LINK'].includes(element.tagName)) {
+            this.showToast('資源載入失敗', '部分系統資源無法載入，功能可能受到影響', 'warning');
+        }
+        
+        // 記錄錯誤到後端
+        this.logErrorToServer(errorInfo);
+    }
+    
+    /**
+     * 顯示錯誤對話框
+     */
+    showErrorDialog(title, message, details = null, canRetry = false, retryCallback = null) {
+        const overlay = document.getElementById('error-overlay');
+        const titleEl = document.getElementById('error-title');
+        const messageEl = document.getElementById('error-message');
+        const detailsEl = document.getElementById('error-details');
+        const retryBtn = document.getElementById('error-retry');
+        const detailsToggle = document.getElementById('error-details-toggle');
+        
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        
+        if (details) {
+            detailsEl.textContent = details;
+            detailsToggle.style.display = 'inline-block';
+        } else {
+            detailsToggle.style.display = 'none';
+        }
+        
+        if (canRetry && retryCallback) {
+            retryBtn.style.display = 'inline-block';
+            retryBtn.retryCallback = retryCallback;
+        } else {
+            retryBtn.style.display = 'none';
+        }
+        
+        overlay.style.display = 'flex';
+        document.body.classList.add('error-modal-open');
+    }
+    
+    /**
+     * 顯示 Toast 通知
+     */
+    showToast(title, message, type = 'error', duration = 5000) {
+        const container = document.getElementById('toast-container');
+        const toastId = 'toast-' + Date.now();
+        
+        const toast = document.createElement('div');
+        toast.id = toastId;
+        toast.className = `toast toast-${type}`;
+        toast.innerHTML = `
+            <div class="toast-header">
+                <div class="toast-title">${title}</div>
+                <button class="toast-close">&times;</button>
+            </div>
+            <div class="toast-body">${message}</div>
+        `;
+        
+        container.appendChild(toast);
+        
+        // 綁定關閉事件
+        const closeBtn = toast.querySelector('.toast-close');
+        const closeToast = () => {
+            toast.style.animation = 'toastSlideIn 0.3s ease-out reverse';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        };
+        
+        closeBtn.addEventListener('click', closeToast);
+        
+        // 自動關閉
+        if (duration > 0) {
+            setTimeout(closeToast, duration);
+        }
+        
+        return toastId;
+    }
+    
+    /**
+     * 處理 Google Apps Script 回調錯誤
+     */
+    handleGASError(error, context = 'Unknown') {
+        console.error('Google Apps Script 錯誤:', error);
+        
+        let userMessage = '系統發生錯誤，請稍後再試';
+        let canRetry = true;
+        let details = null;
+        
+        if (typeof error === 'object' && error.error) {
+            const errorData = error.error;
+            userMessage = errorData.message || userMessage;
+            canRetry = errorData.canRetry !== false;
+            details = errorData.originalError || errorData.stack;
+        } else if (typeof error === 'string') {
+            userMessage = error;
+            details = error;
+        }
+        
+        // 根據錯誤類型決定顯示方式
+        if (canRetry) {
+            this.showErrorDialog(
+                '操作失敗',
+                userMessage,
+                details,
+                true,
+                () => {
+                    // 重試邏輯由調用方提供
+                    console.log('使用者選擇重試');
+                }
+            );
+        } else {
+            this.showToast('操作失敗', userMessage, 'error');
+        }
+        
+        // 記錄錯誤
+        this.logErrorToServer({
+            type: 'GAS Error',
+            context: context,
+            message: userMessage,
+            details: details,
+            timestamp: new Date().toISOString()
+        });
+    }
+    
+    /**
+     * 記錄錯誤到伺服器
+     */
+    logErrorToServer(errorInfo) {
+        try {
+            // 避免在錯誤記錄過程中產生新的錯誤
+            if (typeof google !== 'undefined' && google.script && google.script.run) {
+                google.script.run
+                    .withFailureHandler(() => {
+                        // 靜默處理錯誤記錄失敗
+                        console.warn('無法記錄錯誤到伺服器');
+                    })
+                    .logClientError(errorInfo);
+            }
+        } catch (error) {
+            console.warn('記錄錯誤到伺服器失敗:', error);
+        }
+    }
+    
+    /**
+     * 執行帶錯誤處理的 Google Apps Script 調用
+     */
+    executeGASFunction(functionName, ...args) {
+        return new Promise((resolve, reject) => {
+            if (typeof google === 'undefined' || !google.script || !google.script.run) {
+                reject(new Error('Google Apps Script 環境不可用'));
+                return;
+            }
+            
+            const runner = google.script.run
+                .withSuccessHandler((result) => {
+                    resolve(result);
+                })
+                .withFailureHandler((error) => {
+                    this.handleGASError(error, functionName);
+                    reject(error);
+                });
+            
+            if (typeof runner[functionName] === 'function') {
+                runner[functionName](...args);
+            } else {
+                reject(new Error(`函數 ${functionName} 不存在`));
+            }
+        });
+    }
+    
+    /**
+     * 清除所有錯誤顯示
+     */
+    clearAllErrors() {
+        const overlay = document.getElementById('error-overlay');
+        const toastContainer = document.getElementById('toast-container');
+        
+        if (overlay) {
+            overlay.style.display = 'none';
+        }
+        
+        if (toastContainer) {
+            toastContainer.innerHTML = '';
+        }
+        
+        document.body.classList.remove('error-modal-open');
+    }
+}
+
+// ==================== 全域實例和便利函數 ====================
+
+// 建立全域錯誤處理器實例
+let frontendErrorHandler;
+
+// 初始化函數
+function initializeFrontendErrorHandler() {
+    if (!frontendErrorHandler) {
+        frontendErrorHandler = new FrontendErrorHandler();
+    }
+    return frontendErrorHandler;
+}
+
+// 便利函數
+function showError(title, message, details = null, canRetry = false, retryCallback = null) {
+    const handler = initializeFrontendErrorHandler();
+    handler.showErrorDialog(title, message, details, canRetry, retryCallback);
+}
+
+function showToast(title, message, type = 'error', duration = 5000) {
+    const handler = initializeFrontendErrorHandler();
+    return handler.showToast(title, message, type, duration);
+}
+
+function executeGAS(functionName, ...args) {
+    const handler = initializeFrontendErrorHandler();
+    return handler.executeGASFunction(functionName, ...args);
+}
+
+function handleGASError(error, context = 'Unknown') {
+    const handler = initializeFrontendErrorHandler();
+    handler.handleGASError(error, context);
+}
+
+function clearAllErrors() {
+    if (frontendErrorHandler) {
+        frontendErrorHandler.clearAllErrors();
+    }
+}
+
+// 自動初始化
+document.addEventListener('DOMContentLoaded', () => {
+    initializeFrontendErrorHandler();
+});
+
+// 匯出到全域
+window.FrontendErrorHandler = FrontendErrorHandler;
+window.showError = showError;
+window.showToast = showToast;
+window.executeGAS = executeGAS;
+window.handleGASError = handleGASError;
+window.clearAllErrors = clearAllErrors;
+</script>

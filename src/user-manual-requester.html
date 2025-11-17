@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>需求單位使用者手冊</title>
+    <?!= include('common'); ?>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>需求單位使用者手冊</h1>
+            <button onclick="goBack()" class="btn btn-secondary">返回</button>
+        </div>
+
+        <div class="manual-content">
+            <div class="section">
+                <h2>1. 系統概述</h2>
+                <p>本系統將傳統紙本的系統開發與維護流程完全電子化，讓您可以透過網頁介面提交開發需求、追蹤進度，並進行使用者驗收測試。</p>
+            </div>
+
+            <div class="section">
+                <h2>2. 主要功能</h2>
+                <ul>
+                    <li><strong>提交開發需求</strong>：填寫電子化的開發需求申請表單</li>
+                    <li><strong>追蹤申請狀態</strong>：即時查看您的申請進度</li>
+                    <li><strong>進行 UAT 測試</strong>：對完成開發的功能進行驗收測試</li>
+                    <li><strong>最終確認</strong>：確認已上線功能符合需求</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2>3. 操作流程</h2>
+                
+                <div class="step">
+                    <h3>步驟 1：提交開發需求</h3>
+                    <ol>
+                        <li>登入系統後，點擊「新增開發需求」按鈕</li>
+                        <li>填寫完整的需求申請表單（TWHB-ISMS-004-044）</li>
+                        <li>確認資料無誤後提交</li>
+                        <li>系統將自動產生需求 ID（格式：REQ-XXXXXX）</li>
+                    </ol>
+                    <div class="tip">
+                        <strong>提示：</strong>請詳細描述您的需求，包含功能說明、預期效果等，這有助於開發單位準確評估。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 2：追蹤申請狀態</h3>
+                    <ol>
+                        <li>點擊「我的申請」查看所有提交的需求</li>
+                        <li>可依狀態篩選或搜尋特定申請</li>
+                        <li>點擊申請項目查看詳細資訊</li>
+                    </ol>
+                    <div class="status-guide">
+                        <h4>狀態說明：</h4>
+                        <ul>
+                            <li><span class="status evaluating">評估中</span>：開發單位正在評估您的需求</li>
+                            <li><span class="status rejected">已退回</span>：需求被退回，請查看退回原因</li>
+                            <li><span class="status developing">開發中</span>：需求已確認，正在進行開發</li>
+                            <li><span class="status dev-complete">開發測試完成</span>：可以進行 UAT 測試</li>
+                            <li><span class="status uat-complete">UAT完成</span>：等待維運單位上線</li>
+                            <li><span class="status deployed">已上線</span>：可以進行最終確認</li>
+                            <li><span class="status complete">開發完成以上線</span>：需求已完成並結案</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 3：進行 UAT 測試</h3>
+                    <ol>
+                        <li>當狀態變為「開發測試完成」時，點擊「進行 UAT 測試」</li>
+                        <li>仔細檢視開發完成的功能</li>
+                        <li>填寫測試記錄表單（TWHB-ISMS-004-046）</li>
+                        <li>選擇測試結果：通過或失敗</li>
+                        <li>如測試失敗，請詳細說明失敗原因</li>
+                    </ol>
+                    <div class="warning">
+                        <strong>注意：</strong>UAT 測試是確保功能符合您需求的重要步驟，請仔細測試所有相關功能。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 4：最終確認</h3>
+                    <ol>
+                        <li>當狀態變為「已上線」時，點擊「最終確認」</li>
+                        <li>確認上線後的功能運作正常</li>
+                        <li>點擊「確認完成」結案</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>4. 常見問題</h2>
+                <div class="faq">
+                    <div class="faq-item">
+                        <h4>Q: 提交需求後多久會有回應？</h4>
+                        <p>A: 開發單位通常會在 3-5 個工作天內完成需求評估，您可以透過「我的申請」頁面追蹤狀態。</p>
+                    </div>
+                    <div class="faq-item">
+                        <h4>Q: 如果需求被退回怎麼辦？</h4>
+                        <p>A: 請查看退回原因，修正後可重新提交新的需求申請。</p>
+                    </div>
+                    <div class="faq-item">
+                        <h4>Q: UAT 測試失敗後會怎樣？</h4>
+                        <p>A: 系統會通知開發單位重新開發，狀態會回到「開發中」，完成後您可以再次進行 UAT 測試。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>5. 聯絡資訊</h2>
+                <p>如有任何問題，請聯絡系統管理員或開發單位。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goBack() {
+            google.script.host.close();
+        }
+    </script>
+
+    <style>
+        .manual-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        .step {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: white;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+        
+        .tip, .warning {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        
+        .tip {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        .status-guide ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        
+        .status.evaluating { background: #ffc107; color: #212529; }
+        .status.rejected { background: #dc3545; color: white; }
+        .status.developing { background: #17a2b8; color: white; }
+        .status.dev-complete { background: #28a745; color: white; }
+        .status.uat-complete { background: #6f42c1; color: white; }
+        .status.deployed { background: #fd7e14; color: white; }
+        .status.complete { background: #6c757d; color: white; }
+        
+        .faq-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .faq-item h4 {
+            color: #007bff;
+            margin-bottom: 8px;
+        }
+    </style>
+</body>
+</html>

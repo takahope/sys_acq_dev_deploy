@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的申請</title>
+    <link rel="stylesheet" href="styles/common.css">
+    <style>
+        .applications-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .filters-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .filter-group label {
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .applications-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .applications-table th,
+        .applications-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .applications-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .applications-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-evaluation { background: #fff3cd; color: #856404; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        .status-development { background: #d4edda; color: #155724; }
+        .status-testing-complete { background: #cce5ff; color: #004085; }
+        .status-uat-complete { background: #e2e3e5; color: #383d41; }
+        .status-deployed { background: #d1ecf1; color: #0c5460; }
+        .status-complete { background: #d4edda; color: #155724; }
+        .status-testing-failed { background: #f8d7da; color: #721c24; }
+        
+        .view-details-btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .view-details-btn:hover {
+            background: #0056b3;
+        }
+        
+        .no-applications {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 200px;
+        }
+        
+        .status-filter {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 150px;
+        }
+        
+        .refresh-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .refresh-btn:hover {
+            background: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="applications-container">
+        <h1>我的申請</h1>
+        
+        <div class="filters-section">
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="searchInput">搜尋申請</label>
+                    <input type="text" id="searchInput" class="search-input" placeholder="輸入需求ID或關鍵字...">
+                </div>
+                
+                <div class="filter-group">
+                    <label for="statusFilter">狀態篩選</label>
+                    <select id="statusFilter" class="status-filter">
+                        <option value="">全部狀態</option>
+                        <option value="評估中">評估中</option>
+                        <option value="已退回">已退回</option>
+                        <option value="開發中">開發中</option>
+                        <option value="開發測試完成">開發測試完成</option>
+                        <option value="測試失敗">測試失敗</option>
+                        <option value="UAT完成">UAT完成</option>
+                        <option value="已上線">已上線</option>
+                        <option value="開發完成以上線">開發完成以上線</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button id="refreshBtn" class="refresh-btn">重新整理</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="applicationsContent">
+            <div class="loading">載入中...</div>
+        </div>
+    </div>
+
+    <!-- 錯誤訊息對應表 -->
+    <?!= include('error-messages') ?>
+    
+    <!-- 前端錯誤處理器 -->
+    <?!= include('frontend-error-handler') ?>
+    
+    <!-- 共用函數庫 -->
+    <?!= include('common') ?>
+    <script>
+        let allApplications = [];
+        let filteredApplications = [];
+        
+        // 載入我的申請資料
+        function loadMyApplications() {
+            showLoading();
+            
+            google.script.run
+                .withSuccessHandler(onApplicationsLoaded)
+                .withFailureHandler(onError)
+                .getMyApplications();
+        }
+        
+        // 顯示載入中狀態
+        function showLoading() {
+            document.getElementById('applicationsContent').innerHTML = '<div class="loading">載入中...</div>';
+        }
+        
+        // 處理載入成功
+        function onApplicationsLoaded(applications) {
+            allApplications = applications || [];
+            filteredApplications = [...allApplications];
+            renderApplicationsTable();
+        }
+        
+        // 渲染申請表格
+        function renderApplicationsTable() {
+            const content = document.getElementById('applicationsContent');
+            
+            if (filteredApplications.length === 0) {
+                content.innerHTML = '<div class="no-applications">目前沒有申請記錄</div>';
+                return;
+            }
+            
+            let tableHTML = `
+                <table class="applications-table">
+                    <thead>
+                        <tr>
+                            <th>需求ID</th>
+                            <th>開發ID</th>
+                            <th>申請標題</th>
+                            <th>狀態</th>
+                            <th>申請時間</th>
+                            <th>最後更新</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            filteredApplications.forEach(app => {
+                const statusClass = getStatusClass(app.status);
+                const formattedRequestTime = formatDateTime(app.request_timestamp);
+                const formattedUpdateTime = formatDateTime(app.last_updated);
+                
+                tableHTML += `
+                    <tr>
+                        <td>${app.request_id}</td>
+                        <td>${app.dev_id || '-'}</td>
+                        <td>${app.request_title || '未提供標題'}</td>
+                        <td><span class="status-badge ${statusClass}">${app.status}</span></td>
+                        <td>${formattedRequestTime}</td>
+                        <td>${formattedUpdateTime}</td>
+                        <td>
+                            <button class="view-details-btn" onclick="viewApplicationDetails('${app.request_id}')">
+                                查看詳情
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tableHTML += '</tbody></table>';
+            content.innerHTML = tableHTML;
+        }
+        
+        // 取得狀態樣式類別
+        function getStatusClass(status) {
+            const statusMap = {
+                '評估中': 'status-evaluation',
+                '已退回': 'status-rejected',
+                '開發中': 'status-development',
+                '開發測試完成': 'status-testing-complete',
+                '測試失敗': 'status-testing-failed',
+                'UAT完成': 'status-uat-complete',
+                '已上線': 'status-deployed',
+                '開發完成以上線': 'status-complete'
+            };
+            return statusMap[status] || 'status-evaluation';
+        }
+        
+        // 格式化日期時間
+        function formatDateTime(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleString('zh-TW');
+        }
+        
+        // 查看申請詳情
+        function viewApplicationDetails(requestId) {
+            // 找到對應的申請
+            const application = allApplications.find(app => app.request_id === requestId);
+            if (!application) {
+                showError('找不到申請資料');
+                return;
+            }
+            
+            // 根據狀態決定要顯示的頁面
+            if (application.status === '開發測試完成') {
+                // 可以進行 UAT 測試
+                window.location.href = window.location.origin + window.location.pathname + `?page=uat-testing&requestId=${requestId}`;
+            } else if (application.status === '已上線') {
+                // 可以進行最終確認
+                window.location.href = window.location.origin + window.location.pathname + `?page=final-confirmation&requestId=${requestId}`;
+            } else {
+                // 顯示詳細資訊頁面
+                showApplicationDetailsModal(application);
+            }
+        }
+        
+        // 顯示申請詳情模態框
+        function showApplicationDetailsModal(application) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                padding: 30px;
+                border-radius: 8px;
+                max-width: 600px;
+                max-height: 80vh;
+                overflow-y: auto;
+                position: relative;
+            `;
+            
+            modalContent.innerHTML = `
+                <button onclick="this.closest('.modal').remove()" style="position: absolute; top: 10px; right: 15px; background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+                <h2>申請詳情</h2>
+                <div style="margin-bottom: 15px;"><strong>需求ID:</strong> ${application.request_id}</div>
+                <div style="margin-bottom: 15px;"><strong>開發ID:</strong> ${application.dev_id || '尚未分配'}</div>
+                <div style="margin-bottom: 15px;"><strong>狀態:</strong> <span class="status-badge ${getStatusClass(application.status)}">${application.status}</span></div>
+                <div style="margin-bottom: 15px;"><strong>申請時間:</strong> ${formatDateTime(application.request_timestamp)}</div>
+                <div style="margin-bottom: 15px;"><strong>最後更新:</strong> ${formatDateTime(application.last_updated)}</div>
+                ${application.request_title ? `<div style="margin-bottom: 15px;"><strong>申請標題:</strong> ${application.request_title}</div>` : ''}
+                ${application.request_description ? `<div style="margin-bottom: 15px;"><strong>需求描述:</strong> ${application.request_description}</div>` : ''}
+                ${application.evaluation_notes ? `<div style="margin-bottom: 15px;"><strong>評估備註:</strong> ${application.evaluation_notes}</div>` : ''}
+                ${application.rejection_reason ? `<div style="margin-bottom: 15px;"><strong>退回原因:</strong> ${application.rejection_reason}</div>` : ''}
+            `;
+            
+            modal.className = 'modal';
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+        }
+        
+        // 篩選申請
+        function filterApplications() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            filteredApplications = allApplications.filter(app => {
+                const matchesSearch = !searchTerm || 
+                    app.request_id.toLowerCase().includes(searchTerm) ||
+                    (app.dev_id && app.dev_id.toLowerCase().includes(searchTerm)) ||
+                    (app.request_title && app.request_title.toLowerCase().includes(searchTerm));
+                
+                const matchesStatus = !statusFilter || app.status === statusFilter;
+                
+                return matchesSearch && matchesStatus;
+            });
+            
+            renderApplicationsTable();
+        }
+        
+        // 處理錯誤
+        function onError(error) {
+            console.error('Error:', error);
+            showError('載入申請資料時發生錯誤: ' + error.message);
+        }
+        
+        // 顯示錯誤訊息
+        function showError(message) {
+            document.getElementById('applicationsContent').innerHTML = 
+                `<div class="no-applications" style="color: #dc3545;">${message}</div>`;
+        }
+        
+        // 事件監聽器
+        document.addEventListener('DOMContentLoaded', function() {
+            loadMyApplications();
+            
+            // 搜尋輸入事件
+            document.getElementById('searchInput').addEventListener('input', filterApplications);
+            
+            // 狀態篩選事件
+            document.getElementById('statusFilter').addEventListener('change', filterApplications);
+            
+            // 重新整理按鈕事件
+            document.getElementById('refreshBtn').addEventListener('click', loadMyApplications);
+        });
+    </script>
+</body>
+</html>

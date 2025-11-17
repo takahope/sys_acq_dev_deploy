@@ -1,0 +1,513 @@
+<script>
+/**
+ * 系統開發流程電子化 - 共用 JavaScript 函數庫
+ * 
+ * 此檔案包含所有頁面共用的 JavaScript 函數和工具
+ */
+
+// ==================== 全域常數 ====================
+
+const APP_CONFIG = {
+    name: '系統開發流程電子化',
+    version: '1.0.0',
+    apiTimeout: 30000,
+    maxRetries: 3,
+    debounceDelay: 300,
+    animationDuration: 300
+};
+
+const ROLE_NAMES = {
+    'requester': '需求單位',
+    'developer': '開發單位',
+    'operations': '維運單位'
+};
+
+const PERMISSION_NAMES = {
+    'submit_request': '提交需求',
+    'view_own_requests': '查看自己的需求',
+    'perform_uat': '執行使用者驗收測試',
+    'final_confirmation': '最終確認',
+    'view_pending_evaluation': '查看待評估需求',
+    'evaluate_request': '評估需求',
+    'manage_development': '管理開發',
+    'record_testing': '記錄測試',
+    'view_pending_deployment': '查看待部署需求',
+    'manage_deployment': '管理部署',
+    'system_administration': '系統管理'
+};
+
+const STATUS_NAMES = {
+    'under_evaluation': '評估中',
+    'rejected': '已退回',
+    'in_development': '開發中',
+    'development_testing_complete': '開發測試完成',
+    'testing_failed': '測試失敗',
+    'uat_complete': 'UAT完成',
+    'deployed': '已上線',
+    'development_complete_and_deployed': '開發完成以上線'
+};
+
+// ==================== 工具函數 ====================
+
+/**
+ * 延遲執行函數
+ * @param {number} ms 延遲毫秒數
+ * @returns {Promise} Promise 物件
+ */
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * 生成唯一 ID
+ * @param {string} prefix 前綴
+ * @returns {string} 唯一 ID
+ */
+function generateUniqueId(prefix = 'id') {
+    const timestamp = Date.now().toString(36);
+    const random = Math.random().toString(36).substring(2, 7);
+    return `${prefix}_${timestamp}_${random}`;
+}
+
+/**
+ * 深度複製物件
+ * @param {any} obj 要複製的物件
+ * @returns {any} 複製後的物件
+ */
+function deepClone(obj) {
+    if (obj === null || typeof obj !== 'object') {
+        return obj;
+    }
+    
+    if (obj instanceof Date) {
+        return new Date(obj.getTime());
+    }
+    
+    if (obj instanceof Array) {
+        return obj.map(item => deepClone(item));
+    }
+    
+    if (typeof obj === 'object') {
+        const clonedObj = {};
+        for (const key in obj) {
+            if (obj.hasOwnProperty(key)) {
+                clonedObj[key] = deepClone(obj[key]);
+            }
+        }
+        return clonedObj;
+    }
+}
+
+/**
+ * 格式化檔案大小
+ * @param {number} bytes 位元組數
+ * @returns {string} 格式化後的檔案大小
+ */
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+/**
+ * 格式化數字（加入千分位逗號）
+ * @param {number} num 數字
+ * @returns {string} 格式化後的數字字串
+ */
+function formatNumber(num) {
+    return num.toLocaleString('zh-TW');
+}
+
+/**
+ * 計算兩個日期之間的差異
+ * @param {Date} date1 日期1
+ * @param {Date} date2 日期2
+ * @returns {Object} 包含天數、小時數等差異的物件
+ */
+function dateDifference(date1, date2) {
+    const diffTime = Math.abs(date2 - date1);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
+    const diffMinutes = Math.ceil(diffTime / (1000 * 60));
+    
+    return {
+        milliseconds: diffTime,
+        minutes: diffMinutes,
+        hours: diffHours,
+        days: diffDays
+    };
+}
+
+/**
+ * 相對時間格式化（如：2小時前）
+ * @param {Date} date 日期
+ * @returns {string} 相對時間字串
+ */
+function timeAgo(date) {
+    const now = new Date();
+    const diff = dateDifference(date, now);
+    
+    if (diff.days > 7) {
+        return date.toLocaleDateString('zh-TW');
+    } else if (diff.days > 0) {
+        return `${diff.days} 天前`;
+    } else if (diff.hours > 0) {
+        return `${diff.hours} 小時前`;
+    } else if (diff.minutes > 0) {
+        return `${diff.minutes} 分鐘前`;
+    } else {
+        return '剛剛';
+    }
+}
+
+// ==================== DOM 操作工具 ====================
+
+/**
+ * 安全的元素選擇器
+ * @param {string} selector CSS 選擇器
+ * @param {Element} parent 父元素（可選）
+ * @returns {Element|null} 找到的元素或 null
+ */
+function $(selector, parent = document) {
+    return parent.querySelector(selector);
+}
+
+/**
+ * 安全的多元素選擇器
+ * @param {string} selector CSS 選擇器
+ * @param {Element} parent 父元素（可選）
+ * @returns {NodeList} 找到的元素列表
+ */
+function $$(selector, parent = document) {
+    return parent.querySelectorAll(selector);
+}
+
+/**
+ * 建立 DOM 元素
+ * @param {string} tag 標籤名稱
+ * @param {Object} attributes 屬性物件
+ * @param {string|Element|Array} children 子元素
+ * @returns {Element} 建立的元素
+ */
+function createElement(tag, attributes = {}, children = []) {
+    const element = document.createElement(tag);
+    
+    // 設定屬性
+    Object.keys(attributes).forEach(key => {
+        if (key === 'className') {
+            element.className = attributes[key];
+        } else if (key === 'innerHTML') {
+            element.innerHTML = attributes[key];
+        } else if (key === 'textContent') {
+            element.textContent = attributes[key];
+        } else {
+            element.setAttribute(key, attributes[key]);
+        }
+    });
+    
+    // 添加子元素
+    if (typeof children === 'string') {
+        element.textContent = children;
+    } else if (children instanceof Element) {
+        element.appendChild(children);
+    } else if (Array.isArray(children)) {
+        children.forEach(child => {
+            if (typeof child === 'string') {
+                element.appendChild(document.createTextNode(child));
+            } else if (child instanceof Element) {
+                element.appendChild(child);
+            }
+        });
+    }
+    
+    return element;
+}
+
+/**
+ * 顯示/隱藏元素
+ * @param {Element|string} element 元素或選擇器
+ * @param {boolean} show 是否顯示
+ */
+function toggleElement(element, show) {
+    const el = typeof element === 'string' ? $(element) : element;
+    if (el) {
+        el.style.display = show ? 'block' : 'none';
+    }
+}
+
+/**
+ * 添加 CSS 類別
+ * @param {Element|string} element 元素或選擇器
+ * @param {string} className 類別名稱
+ */
+function addClass(element, className) {
+    const el = typeof element === 'string' ? $(element) : element;
+    if (el) {
+        el.classList.add(className);
+    }
+}
+
+/**
+ * 移除 CSS 類別
+ * @param {Element|string} element 元素或選擇器
+ * @param {string} className 類別名稱
+ */
+function removeClass(element, className) {
+    const el = typeof element === 'string' ? $(element) : element;
+    if (el) {
+        el.classList.remove(className);
+    }
+}
+
+/**
+ * 切換 CSS 類別
+ * @param {Element|string} element 元素或選擇器
+ * @param {string} className 類別名稱
+ */
+function toggleClass(element, className) {
+    const el = typeof element === 'string' ? $(element) : element;
+    if (el) {
+        el.classList.toggle(className);
+    }
+}
+
+// ==================== 事件處理工具 ====================
+
+/**
+ * 安全的事件監聽器添加
+ * @param {Element|string} element 元素或選擇器
+ * @param {string} event 事件名稱
+ * @param {Function} handler 事件處理函數
+ * @param {Object} options 選項
+ */
+function addEventListener(element, event, handler, options = {}) {
+    const el = typeof element === 'string' ? $(element) : element;
+    if (el && typeof handler === 'function') {
+        el.addEventListener(event, handler, options);
+    }
+}
+
+/**
+ * 移除事件監聽器
+ * @param {Element|string} element 元素或選擇器
+ * @param {string} event 事件名稱
+ * @param {Function} handler 事件處理函數
+ */
+function removeEventListener(element, event, handler) {
+    const el = typeof element === 'string' ? $(element) : element;
+    if (el && typeof handler === 'function') {
+        el.removeEventListener(event, handler);
+    }
+}
+
+/**
+ * 委派事件處理
+ * @param {Element|string} parent 父元素或選擇器
+ * @param {string} selector 子元素選擇器
+ * @param {string} event 事件名稱
+ * @param {Function} handler 事件處理函數
+ */
+function delegateEvent(parent, selector, event, handler) {
+    const parentEl = typeof parent === 'string' ? $(parent) : parent;
+    if (parentEl) {
+        parentEl.addEventListener(event, function(e) {
+            if (e.target.matches(selector)) {
+                handler.call(e.target, e);
+            }
+        });
+    }
+}
+
+// ==================== 本地儲存工具 ====================
+
+/**
+ * 本地儲存管理器
+ */
+const LocalStorage = {
+    /**
+     * 設定項目
+     * @param {string} key 鍵
+     * @param {any} value 值
+     */
+    set(key, value) {
+        try {
+            localStorage.setItem(key, JSON.stringify(value));
+        } catch (error) {
+            console.error('LocalStorage set error:', error);
+        }
+    },
+    
+    /**
+     * 取得項目
+     * @param {string} key 鍵
+     * @param {any} defaultValue 預設值
+     * @returns {any} 儲存的值或預設值
+     */
+    get(key, defaultValue = null) {
+        try {
+            const item = localStorage.getItem(key);
+            return item ? JSON.parse(item) : defaultValue;
+        } catch (error) {
+            console.error('LocalStorage get error:', error);
+            return defaultValue;
+        }
+    },
+    
+    /**
+     * 移除項目
+     * @param {string} key 鍵
+     */
+    remove(key) {
+        try {
+            localStorage.removeItem(key);
+        } catch (error) {
+            console.error('LocalStorage remove error:', error);
+        }
+    },
+    
+    /**
+     * 清除所有項目
+     */
+    clear() {
+        try {
+            localStorage.clear();
+        } catch (error) {
+            console.error('LocalStorage clear error:', error);
+        }
+    }
+};
+
+// ==================== 表單驗證工具 ====================
+// 注意：主要的表單驗證功能已移至 FormHandler.html
+// 這裡保留簡單的驗證工具函數供其他地方使用
+
+/**
+ * 簡單表單驗證工具
+ */
+const SimpleValidator = {
+    /**
+     * 驗證必填欄位
+     * @param {string} value 值
+     * @returns {boolean} 是否有效
+     */
+    required(value) {
+        return value !== null && value !== undefined && value.toString().trim() !== '';
+    },
+    
+    /**
+     * 驗證電子郵件
+     * @param {string} email 電子郵件
+     * @returns {boolean} 是否有效
+     */
+    email(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    },
+    
+    /**
+     * 驗證最小長度
+     * @param {string} value 值
+     * @param {number} minLength 最小長度
+     * @returns {boolean} 是否有效
+     */
+    minLength(value, minLength) {
+        return value && value.length >= minLength;
+    },
+    
+    /**
+     * 驗證最大長度
+     * @param {string} value 值
+     * @param {number} maxLength 最大長度
+     * @returns {boolean} 是否有效
+     */
+    maxLength(value, maxLength) {
+        return !value || value.length <= maxLength;
+    },
+    
+    /**
+     * 驗證數字範圍
+     * @param {number} value 值
+     * @param {number} min 最小值
+     * @param {number} max 最大值
+     * @returns {boolean} 是否有效
+     */
+    numberRange(value, min, max) {
+        const num = parseFloat(value);
+        return !isNaN(num) && num >= min && num <= max;
+    }
+};
+
+// ==================== 錯誤處理 ====================
+// 注意：主要的錯誤處理功能已移至 frontend-error-handler.html
+// 這裡保留基本的錯誤處理函數以維持向後相容性
+
+/**
+ * 基本錯誤處理器（已棄用，請使用 FrontendErrorHandler）
+ * @param {Error} error 錯誤物件
+ * @param {string} context 錯誤上下文
+ */
+function handleError(error, context = 'Unknown') {
+    console.error(`[${context}] Error:`, error);
+    
+    // 在開發環境中顯示詳細錯誤
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        console.trace();
+    }
+    
+    // 如果前端錯誤處理器可用，使用它
+    if (typeof window.FrontendErrorHandler !== 'undefined') {
+        const handler = new window.FrontendErrorHandler();
+        handler.handleJavaScriptError(error, 'unknown', 0, 0);
+    }
+    
+    // 記錄錯誤到後端
+    if (typeof logErrorToServer === 'function') {
+        logErrorToServer(error, context);
+    }
+}
+
+// 設定全域錯誤處理（如果前端錯誤處理器未載入）
+if (typeof window.FrontendErrorHandler === 'undefined') {
+    window.addEventListener('error', function(event) {
+        handleError(event.error, 'Global Error Handler');
+    });
+
+    window.addEventListener('unhandledrejection', function(event) {
+        handleError(event.reason, 'Unhandled Promise Rejection');
+    });
+}
+
+// ==================== 匯出到全域 ====================
+
+// 將常用函數添加到 window 物件，使其在所有頁面中可用
+window.AppUtils = {
+    delay,
+    generateUniqueId,
+    deepClone,
+    formatFileSize,
+    formatNumber,
+    dateDifference,
+    timeAgo,
+    $,
+    $$,
+    createElement,
+    toggleElement,
+    addClass,
+    removeClass,
+    toggleClass,
+    addEventListener,
+    removeEventListener,
+    delegateEvent,
+    LocalStorage,
+    SimpleValidator,
+    handleError,
+    APP_CONFIG,
+    ROLE_NAMES,
+    PERMISSION_NAMES,
+    STATUS_NAMES
+};
+</script>

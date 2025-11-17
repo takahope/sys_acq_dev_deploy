@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>開發中需求管理 - 系統開發流程電子化</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- 共用樣式 -->
+    <?!= include('styles/common') ?>
+    
+    <style>
+        .development-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border-left: 4px solid #17a2b8;
+        }
+        
+        .development-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .priority-high {
+            border-left-color: #dc3545 !important;
+        }
+        
+        .priority-medium {
+            border-left-color: #ffc107 !important;
+        }
+        
+        .priority-low {
+            border-left-color: #28a745 !important;
+        }
+        
+        .status-badge {
+            font-size: 0.875rem;
+            padding: 0.375rem 0.75rem;
+        }
+        
+        .development-progress {
+            background: linear-gradient(90deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .action-buttons .btn {
+            margin: 0.125rem;
+        }
+        
+        .request-meta {
+            font-size: 0.875rem;
+            color: #6c757d;
+        }
+        
+        .request-meta i {
+            width: 16px;
+            text-align: center;
+            margin-right: 0.5rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        .filter-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stats-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stats-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 導航列 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-code-branch me-2"></i>
+                系統開發流程電子化
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3">
+                    <i class="fas fa-user me-1"></i>
+                    <?= userEmail ?>
+                </span>
+                <a class="nav-link" href="/" title="返回首頁">
+                    <i class="fas fa-home"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- 頁面標題 -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="mb-1">
+                            <i class="fas fa-laptop-code text-info me-2"></i>
+                            開發中需求管理
+                        </h2>
+                        <p class="text-muted mb-0">管理正在開發中的需求，記錄開發測試結果</p>
+                    </div>
+                    <button class="btn btn-outline-primary" onclick="refreshData()">
+                        <i class="fas fa-sync-alt me-1"></i>
+                        重新整理
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 統計資訊 -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="stats-card">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="stats-number" id="totalInDevelopment">-</div>
+                            <div>開發中需求</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-number" id="testingFailedCount">-</div>
+                            <div>測試失敗</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-number" id="highPriorityCount">-</div>
+                            <div>高優先級</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stats-number" id="overdueCount">-</div>
+                            <div>逾期項目</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 篩選區域 -->
+        <div class="filter-section">
+            <div class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">狀態篩選</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">全部狀態</option>
+                        <option value="開發中">開發中</option>
+                        <option value="測試失敗">測試失敗</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">優先級篩選</label>
+                    <select class="form-select" id="priorityFilter">
+                        <option value="">全部優先級</option>
+                        <option value="高">高優先級</option>
+                        <option value="中">中優先級</option>
+                        <option value="低">低優先級</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">開發人員篩選</label>
+                    <select class="form-select" id="developerFilter">
+                        <option value="">全部開發人員</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">搜尋</label>
+                    <input type="text" class="form-control" id="searchInput" placeholder="搜尋需求標題或描述...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button class="btn btn-outline-secondary w-100" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>
+                            清除篩選
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 載入指示器 -->
+        <div id="loadingIndicator" class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">載入中...</span>
+            </div>
+            <div class="mt-2">載入開發中需求...</div>
+        </div>
+
+        <!-- 需求清單 -->
+        <div id="requestsList" class="row" style="display: none;">
+            <!-- 需求卡片將在這裡動態生成 -->
+        </div>
+
+        <!-- 空狀態 -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="fas fa-clipboard-list"></i>
+            <h4>目前沒有開發中的需求</h4>
+            <p>所有需求都已完成開發測試或尚未進入開發階段</p>
+        </div>
+    </div>
+
+    <!-- 重新開發模態框 -->
+    <div class="modal fade" id="restartDevelopmentModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="fas fa-redo me-2"></i>
+                        重新開發
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="restartDevelopmentForm">
+                        <!-- 需求基本資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">需求基本資訊</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>需求ID：</strong><span id="restartModalRequestId"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>原開發ID：</strong><span id="restartModalDevId"></span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-12">
+                                        <strong>需求標題：</strong><span id="restartModalRequestTitle"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- UAT 測試失敗資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    UAT 測試失敗資訊
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="restartModalUATNotes" class="text-muted" style="max-height: 150px; overflow-y: auto;">
+                                    <!-- UAT 測試備註將在這裡顯示 -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 重新開發設定 -->
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">重新開發設定</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">開發人員 Email</label>
+                                    <input type="email" class="form-control" id="restartDeveloperEmail" 
+                                           placeholder="留空則使用目前使用者">
+                                    <div class="form-text">可以指定其他開發人員，或留空使用目前使用者</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">重新開發計畫</label>
+                                    <textarea class="form-control" id="restartDevelopmentPlan" rows="4" 
+                                              placeholder="請說明重新開發的計畫和改善方案..."></textarea>
+                                    <div class="form-text">根據 UAT 測試失敗的原因，說明如何改善和重新開發</div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>
+                        取消
+                    </button>
+                    <button type="button" class="btn btn-warning" onclick="submitRestartDevelopment()">
+                        <i class="fas fa-redo me-1"></i>
+                        開始重新開發
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 開發測試記錄模態框 -->
+    <div class="modal fade" id="testingRecordModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-vial me-2"></i>
+                        系統開發測試記錄 (TWHB-ISMS-004-045)
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="testingRecordForm">
+                        <!-- 需求基本資訊 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">需求基本資訊</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>需求ID：</strong><span id="modalRequestId"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>開發ID：</strong><span id="modalDevId"></span>
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-12">
+                                        <strong>需求標題：</strong><span id="modalRequestTitle"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 測試記錄表單 -->
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0">開發測試記錄</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label required">測試完成日期</label>
+                                    <input type="date" class="form-control" id="testCompletionDate" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label required">測試結果</label>
+                                    <select class="form-select" id="testResult" required>
+                                        <option value="">請選擇測試結果</option>
+                                        <option value="通過">通過</option>
+                                        <option value="部分通過">部分通過</option>
+                                        <option value="未通過">未通過</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label required">測試項目說明</label>
+                                    <textarea class="form-control" id="testItems" rows="4" required 
+                                              placeholder="請詳細說明已完成的測試項目..."></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">發現問題</label>
+                                    <textarea class="form-control" id="foundIssues" rows="3" 
+                                              placeholder="如有發現問題，請詳細說明..."></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">解決方案</label>
+                                    <textarea class="form-control" id="solutions" rows="3" 
+                                              placeholder="針對發現的問題，請說明解決方案..."></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label required">測試人員</label>
+                                    <input type="text" class="form-control" id="testerName" required 
+                                           placeholder="測試人員姓名">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">備註</label>
+                                    <textarea class="form-control" id="testingNotes" rows="2" 
+                                              placeholder="其他需要說明的事項..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>
+                        取消
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="submitTestingRecord()">
+                        <i class="fas fa-check me-1"></i>
+                        完成開發測試
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- 共用 JavaScript -->
+    <?!= include('common') ?>
+    
+    <script>
+        // 全域變數
+        let allRequests = [];
+        let filteredRequests = [];
+        let currentRequestId = null;
+
+        // 頁面載入完成後初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePage();
+        });
+
+        /**
+         * 初始化頁面
+         */
+        function initializePage() {
+            console.log('初始化開發中需求管理頁面');
+            
+            // 設定今天為預設測試完成日期
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('testCompletionDate').value = today;
+            
+            // 綁定篩選事件
+            bindFilterEvents();
+            
+            // 載入資料
+            loadInDevelopmentRequests();
+        }
+
+        /**
+         * 綁定篩選事件
+         */
+        function bindFilterEvents() {
+            const statusFilter = document.getElementById('statusFilter');
+            const priorityFilter = document.getElementById('priorityFilter');
+            const developerFilter = document.getElementById('developerFilter');
+            const searchInput = document.getElementById('searchInput');
+
+            statusFilter.addEventListener('change', applyFilters);
+            priorityFilter.addEventListener('change', applyFilters);
+            developerFilter.addEventListener('change', applyFilters);
+            
+            // 搜尋輸入使用防抖動
+            let searchTimeout;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(applyFilters, 300);
+            });
+        }
+
+        /**
+         * 載入開發中需求
+         */
+        function loadInDevelopmentRequests() {
+            console.log('載入開發中需求清單');
+            
+            showLoadingIndicator(true);
+            
+            google.script.run
+                .withSuccessHandler(handleLoadSuccess)
+                .withFailureHandler(handleLoadError)
+                .getInDevelopmentRequests();
+        }
+
+        /**
+         * 處理載入成功
+         */
+        function handleLoadSuccess(response) {
+            console.log('載入成功:', response);
+            
+            if (response.success) {
+                allRequests = response.data || [];
+                filteredRequests = [...allRequests];
+                
+                updateStatistics();
+                populateDeveloperFilter();
+                renderRequestsList();
+                
+                showLoadingIndicator(false);
+            } else {
+                handleLoadError(response.error || '載入失敗');
+            }
+        }
+
+        /**
+         * 處理載入錯誤
+         */
+        function handleLoadError(error) {
+            console.error('載入失敗:', error);
+            
+            showLoadingIndicator(false);
+            showAlert('載入開發中需求失敗：' + error, 'danger');
+        }
+
+        /**
+         * 更新統計資訊
+         */
+        function updateStatistics() {
+            const inDevelopmentCount = allRequests.filter(req => req.status === '開發中').length;
+            const testingFailedCount = allRequests.filter(req => req.status === '測試失敗').length;
+            const highPriorityCount = allRequests.filter(req => req.priority === '高').length;
+            
+            // 計算逾期項目（這裡簡化處理，實際可能需要更複雜的邏輯）
+            const overdueCount = allRequests.filter(req => {
+                if (!req.expected_completion) return false;
+                const expectedDate = new Date(req.expected_completion);
+                const today = new Date();
+                return expectedDate < today;
+            }).length;
+
+            document.getElementById('totalInDevelopment').textContent = inDevelopmentCount;
+            document.getElementById('testingFailedCount').textContent = testingFailedCount;
+            document.getElementById('highPriorityCount').textContent = highPriorityCount;
+            document.getElementById('overdueCount').textContent = overdueCount;
+        }
+
+        /**
+         * 填充開發人員篩選選項
+         */
+        function populateDeveloperFilter() {
+            const developerFilter = document.getElementById('developerFilter');
+            const developers = [...new Set(allRequests
+                .filter(req => req.developer_email)
+                .map(req => req.developer_email))];
+
+            // 清除現有選項（保留第一個"全部"選項）
+            while (developerFilter.children.length > 1) {
+                developerFilter.removeChild(developerFilter.lastChild);
+            }
+
+            // 添加開發人員選項
+            developers.forEach(email => {
+                const option = document.createElement('option');
+                option.value = email;
+                option.textContent = email;
+                developerFilter.appendChild(option);
+            });
+        }
+
+        /**
+         * 應用篩選
+         */
+        function applyFilters() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const priorityFilter = document.getElementById('priorityFilter').value;
+            const developerFilter = document.getElementById('developerFilter').value;
+            const searchInput = document.getElementById('searchInput').value.toLowerCase();
+
+            filteredRequests = allRequests.filter(request => {
+                // 狀態篩選
+                if (statusFilter && request.status !== statusFilter) {
+                    return false;
+                }
+
+                // 優先級篩選
+                if (priorityFilter && request.priority !== priorityFilter) {
+                    return false;
+                }
+
+                // 開發人員篩選
+                if (developerFilter && request.developer_email !== developerFilter) {
+                    return false;
+                }
+
+                // 搜尋篩選
+                if (searchInput) {
+                    const searchText = (request.request_title + ' ' + request.request_description).toLowerCase();
+                    if (!searchText.includes(searchInput)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            renderRequestsList();
+        }
+
+        /**
+         * 清除篩選
+         */
+        function clearFilters() {
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('priorityFilter').value = '';
+            document.getElementById('developerFilter').value = '';
+            document.getElementById('searchInput').value = '';
+            
+            filteredRequests = [...allRequests];
+            renderRequestsList();
+        }
+
+        /**
+         * 渲染需求清單
+         */
+        function renderRequestsList() {
+            const requestsList = document.getElementById('requestsList');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filteredRequests.length === 0) {
+                requestsList.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            requestsList.style.display = 'block';
+            requestsList.innerHTML = '';
+
+            filteredRequests.forEach(request => {
+                const card = createRequestCard(request);
+                requestsList.appendChild(card);
+            });
+        }
+
+        /**
+         * 建立需求卡片
+         */
+        function createRequestCard(request) {
+            const col = document.createElement('div');
+            col.className = 'col-lg-6 col-xl-4 mb-4';
+
+            const priorityClass = getPriorityClass(request.priority);
+            const isOverdue = isRequestOverdue(request);
+            const isTestingFailed = request.status === '測試失敗';
+
+            // 根據狀態決定卡片樣式和內容
+            const statusBadge = isTestingFailed 
+                ? '<span class="badge bg-warning text-dark">測試失敗</span>'
+                : '<span class="development-progress">開發中</span>';
+            
+            const cardClass = isTestingFailed ? 'border-warning' : '';
+
+            col.innerHTML = `
+                <div class="card development-card ${priorityClass} ${cardClass} h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            ${statusBadge}
+                            ${isOverdue ? '<span class="badge bg-danger ms-2">逾期</span>' : ''}
+                        </div>
+                        <div class="text-muted small">
+                            ${request.priority} 優先級
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title text-truncate" title="${escapeHtml(request.request_title)}">
+                            ${escapeHtml(request.request_title)}
+                        </h6>
+                        <p class="card-text text-muted small mb-3" style="height: 3rem; overflow: hidden;">
+                            ${escapeHtml(request.request_description)}
+                        </p>
+                        
+                        <div class="request-meta mb-3">
+                            <div class="mb-1">
+                                <i class="fas fa-hashtag"></i>
+                                <strong>需求ID：</strong>${request.request_id}
+                            </div>
+                            <div class="mb-1">
+                                <i class="fas fa-code"></i>
+                                <strong>開發ID：</strong>${request.dev_id}
+                            </div>
+                            <div class="mb-1">
+                                <i class="fas fa-user"></i>
+                                <strong>申請人：</strong>${escapeHtml(request.requester_name)}
+                            </div>
+                            ${request.developer_email ? `
+                            <div class="mb-1">
+                                <i class="fas fa-laptop-code"></i>
+                                <strong>開發人員：</strong>${escapeHtml(request.developer_email)}
+                            </div>
+                            ` : ''}
+                            ${request.expected_completion ? `
+                            <div class="mb-1">
+                                <i class="fas fa-calendar-alt"></i>
+                                <strong>預期完成：</strong>${formatDate(request.expected_completion)}
+                            </div>
+                            ` : ''}
+                        </div>
+                        
+                        ${isTestingFailed && request.uat_notes ? `
+                        <div class="alert alert-warning small mb-3">
+                            <strong><i class="fas fa-exclamation-triangle me-1"></i>UAT 測試失敗原因：</strong>
+                            <div class="mt-1" style="max-height: 60px; overflow-y: auto;">
+                                ${escapeHtml(request.uat_notes.substring(0, 200))}${request.uat_notes.length > 200 ? '...' : ''}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <div class="action-buttons d-flex justify-content-between">
+                            <button class="btn btn-outline-info btn-sm" onclick="viewRequestDetail('${request.request_id}')">
+                                <i class="fas fa-eye me-1"></i>
+                                查看詳情
+                            </button>
+                            ${isTestingFailed ? `
+                            <button class="btn btn-warning btn-sm" onclick="openRestartDevelopmentModal('${request.request_id}')">
+                                <i class="fas fa-redo me-1"></i>
+                                重新開發
+                            </button>
+                            ` : `
+                            <button class="btn btn-success btn-sm" onclick="openTestingRecordModal('${request.request_id}')">
+                                <i class="fas fa-vial me-1"></i>
+                                記錄測試
+                            </button>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            return col;
+        }
+
+        /**
+         * 取得優先級樣式類別
+         */
+        function getPriorityClass(priority) {
+            switch (priority) {
+                case '高': return 'priority-high';
+                case '中': return 'priority-medium';
+                case '低': return 'priority-low';
+                default: return '';
+            }
+        }
+
+        /**
+         * 檢查需求是否逾期
+         */
+        function isRequestOverdue(request) {
+            if (!request.expected_completion) return false;
+            const expectedDate = new Date(request.expected_completion);
+            const today = new Date();
+            return expectedDate < today;
+        }
+
+        /**
+         * 查看需求詳情
+         */
+        function viewRequestDetail(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showAlert('找不到指定的需求', 'warning');
+                return;
+            }
+
+            // 這裡可以開啟詳情模態框或跳轉到詳情頁面
+            // 暫時使用 alert 顯示基本資訊
+            alert(`需求詳情：\n\n需求ID：${request.request_id}\n標題：${request.request_title}\n描述：${request.request_description}\n申請人：${request.requester_name}`);
+        }
+
+        /**
+         * 開啟測試記錄模態框
+         */
+        function openTestingRecordModal(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showAlert('找不到指定的需求', 'warning');
+                return;
+            }
+
+            currentRequestId = requestId;
+
+            // 填充需求基本資訊
+            document.getElementById('modalRequestId').textContent = request.request_id;
+            document.getElementById('modalDevId').textContent = request.dev_id;
+            document.getElementById('modalRequestTitle').textContent = request.request_title;
+
+            // 重置表單
+            document.getElementById('testingRecordForm').reset();
+            
+            // 設定預設值
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('testCompletionDate').value = today;
+
+            // 顯示模態框
+            const modal = new bootstrap.Modal(document.getElementById('testingRecordModal'));
+            modal.show();
+        }
+
+        /**
+         * 開啟重新開發模態框
+         */
+        function openRestartDevelopmentModal(requestId) {
+            const request = allRequests.find(req => req.request_id === requestId);
+            if (!request) {
+                showAlert('找不到指定的需求', 'warning');
+                return;
+            }
+
+            if (request.status !== '測試失敗') {
+                showAlert('只有測試失敗的需求才能重新開發', 'warning');
+                return;
+            }
+
+            currentRequestId = requestId;
+
+            // 填充需求基本資訊
+            document.getElementById('restartModalRequestId').textContent = request.request_id;
+            document.getElementById('restartModalDevId').textContent = request.dev_id;
+            document.getElementById('restartModalRequestTitle').textContent = request.request_title;
+
+            // 顯示 UAT 測試失敗資訊
+            const uatNotesElement = document.getElementById('restartModalUATNotes');
+            if (request.uat_notes) {
+                uatNotesElement.innerHTML = escapeHtml(request.uat_notes).replace(/\n/g, '<br>');
+            } else {
+                uatNotesElement.innerHTML = '<em class="text-muted">無 UAT 測試備註</em>';
+            }
+
+            // 重置表單
+            document.getElementById('restartDevelopmentForm').reset();
+
+            // 顯示模態框
+            const modal = new bootstrap.Modal(document.getElementById('restartDevelopmentModal'));
+            modal.show();
+        }
+
+        /**
+         * 提交重新開發
+         */
+        function submitRestartDevelopment() {
+            if (!currentRequestId) {
+                showAlert('無效的需求ID', 'danger');
+                return;
+            }
+
+            // 收集表單資料
+            const restartData = {
+                requestId: currentRequestId,
+                developerEmail: document.getElementById('restartDeveloperEmail').value.trim(),
+                developmentPlan: document.getElementById('restartDevelopmentPlan').value.trim()
+            };
+
+            console.log('提交重新開發:', restartData);
+
+            // 顯示載入狀態
+            const submitBtn = document.querySelector('#restartDevelopmentModal .btn-warning');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>處理中...';
+            submitBtn.disabled = true;
+
+            // 呼叫後端函數
+            google.script.run
+                .withSuccessHandler(function(response) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+
+                    if (response.success) {
+                        showAlert('重新開發已成功啟動！', 'success');
+                        
+                        // 關閉模態框
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('restartDevelopmentModal'));
+                        modal.hide();
+                        
+                        // 重新載入資料
+                        loadInDevelopmentRequests();
+                    } else {
+                        showAlert('重新開發啟動失敗：' + (response.error || '未知錯誤'), 'danger');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    showAlert('重新開發啟動失敗：' + error, 'danger');
+                })
+                .restartDevelopment(restartData);
+        }
+
+        /**
+         * 提交測試記錄
+         */
+        function submitTestingRecord() {
+            if (!currentRequestId) {
+                showAlert('無效的需求ID', 'danger');
+                return;
+            }
+
+            // 驗證表單
+            const form = document.getElementById('testingRecordForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            // 收集表單資料
+            const testingData = {
+                requestId: currentRequestId,
+                testCompletionDate: document.getElementById('testCompletionDate').value,
+                testResult: document.getElementById('testResult').value,
+                testItems: document.getElementById('testItems').value,
+                foundIssues: document.getElementById('foundIssues').value,
+                solutions: document.getElementById('solutions').value,
+                testerName: document.getElementById('testerName').value,
+                testingNotes: document.getElementById('testingNotes').value
+            };
+
+            console.log('提交測試記錄:', testingData);
+
+            // 顯示載入狀態
+            const submitBtn = document.querySelector('#testingRecordModal .btn-success');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>處理中...';
+            submitBtn.disabled = true;
+
+            // 呼叫後端函數
+            google.script.run
+                .withSuccessHandler(function(response) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+
+                    if (response.success) {
+                        showAlert('開發測試記錄已成功提交！', 'success');
+                        
+                        // 關閉模態框
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('testingRecordModal'));
+                        modal.hide();
+                        
+                        // 重新載入資料
+                        loadInDevelopmentRequests();
+                    } else {
+                        showAlert('提交失敗：' + (response.error || '未知錯誤'), 'danger');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                    showAlert('提交失敗：' + error, 'danger');
+                })
+                .submitDevelopmentTestingRecord(testingData);
+        }
+
+        /**
+         * 重新整理資料
+         */
+        function refreshData() {
+            loadInDevelopmentRequests();
+        }
+
+        /**
+         * 顯示/隱藏載入指示器
+         */
+        function showLoadingIndicator(show) {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const requestsList = document.getElementById('requestsList');
+            const emptyState = document.getElementById('emptyState');
+
+            if (show) {
+                loadingIndicator.style.display = 'block';
+                requestsList.style.display = 'none';
+                emptyState.style.display = 'none';
+            } else {
+                loadingIndicator.style.display = 'none';
+            }
+        }
+
+        /**
+         * 顯示警告訊息
+         */
+        function showAlert(message, type = 'info') {
+            // 建立警告元素
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            document.body.appendChild(alertDiv);
+
+            // 3秒後自動移除
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.parentNode.removeChild(alertDiv);
+                }
+            }, 3000);
+        }
+
+        /**
+         * HTML 轉義
+         */
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * 格式化日期
+         */
+        function formatDate(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('zh-TW');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>開發單位使用者手冊</title>
+    <?!= include('common'); ?>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>開發單位使用者手冊</h1>
+            <button onclick="goBack()" class="btn btn-secondary">返回</button>
+        </div>
+
+        <div class="manual-content">
+            <div class="section">
+                <h2>1. 系統概述</h2>
+                <p>作為開發單位人員，您負責評估開發需求、進行系統開發，以及完成開發測試。本系統提供完整的需求管理和開發追蹤功能。</p>
+            </div>
+
+            <div class="section">
+                <h2>2. 主要功能</h2>
+                <ul>
+                    <li><strong>需求評估</strong>：評估並決定是否接受開發需求</li>
+                    <li><strong>開發管理</strong>：追蹤和管理開發中的需求</li>
+                    <li><strong>測試記錄</strong>：記錄開發測試結果</li>
+                    <li><strong>狀態更新</strong>：更新需求的開發狀態</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2>3. 操作流程</h2>
+                
+                <div class="step">
+                    <h3>步驟 1：需求評估</h3>
+                    <ol>
+                        <li>登入系統後，點擊「待評估需求」查看所有待評估的需求</li>
+                        <li>點擊需求項目查看詳細資訊</li>
+                        <li>仔細閱讀需求內容，評估技術可行性和工作量</li>
+                        <li>填寫評估意見</li>
+                        <li>選擇「確認開發」或「退回需求」</li>
+                    </ol>
+                    <div class="tip">
+                        <strong>評估要點：</strong>
+                        <ul>
+                            <li>技術可行性分析</li>
+                            <li>預估開發時間</li>
+                            <li>資源需求評估</li>
+                            <li>風險識別</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 2：確認開發</h3>
+                    <ol>
+                        <li>點擊「確認開發」後，系統會自動產生開發 ID（格式：DEV-XXXXXX）</li>
+                        <li>需求狀態會更新為「開發中」</li>
+                        <li>可在「開發中需求」頁面追蹤所有進行中的開發</li>
+                    </ol>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 3：開發測試記錄</h3>
+                    <ol>
+                        <li>完成開發後，在「開發中需求」頁面找到對應需求</li>
+                        <li>點擊「填寫測試記錄」</li>
+                        <li>填寫系統開發測試記錄表單（TWHB-ISMS-004-045）</li>
+                        <li>包含測試項目、測試結果、測試日期等資訊</li>
+                        <li>提交後狀態會更新為「開發測試完成」</li>
+                    </ol>
+                    <div class="warning">
+                        <strong>測試要求：</strong>確保所有功能都經過充分測試，包含正常流程和異常處理。
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 4：處理 UAT 失敗</h3>
+                    <ol>
+                        <li>如果需求單位 UAT 測試失敗，狀態會回到「開發中」</li>
+                        <li>查看 UAT 失敗原因</li>
+                        <li>根據回饋進行修正開發</li>
+                        <li>完成後重新填寫測試記錄</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>4. 狀態管理</h2>
+                <div class="status-flow">
+                    <h4>開發流程狀態：</h4>
+                    <div class="flow-diagram">
+                        <div class="flow-step">
+                            <span class="status evaluating">評估中</span>
+                            <div class="arrow">→</div>
+                        </div>
+                        <div class="flow-step">
+                            <span class="status developing">開發中</span>
+                            <div class="arrow">→</div>
+                        </div>
+                        <div class="flow-step">
+                            <span class="status dev-complete">開發測試完成</span>
+                        </div>
+                    </div>
+                    <div class="flow-note">
+                        <p><strong>退回路徑：</strong>評估中 → 已退回（結案）</p>
+                        <p><strong>重工路徑：</strong>UAT 失敗 → 開發中（重新開發）</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>5. 最佳實務</h2>
+                <div class="best-practices">
+                    <h4>需求評估：</h4>
+                    <ul>
+                        <li>仔細閱讀需求描述，必要時與需求單位溝通確認</li>
+                        <li>評估技術風險和相依性</li>
+                        <li>提供明確的評估意見和建議</li>
+                    </ul>
+                    
+                    <h4>開發管理：</h4>
+                    <ul>
+                        <li>定期更新開發進度</li>
+                        <li>遵循開發標準和規範</li>
+                        <li>進行充分的單元測試和整合測試</li>
+                    </ul>
+                    
+                    <h4>測試記錄：</h4>
+                    <ul>
+                        <li>詳細記錄測試項目和結果</li>
+                        <li>確保測試覆蓋率達到要求</li>
+                        <li>記錄已知問題和限制</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>6. 常見問題</h2>
+                <div class="faq">
+                    <div class="faq-item">
+                        <h4>Q: 如何處理需求不明確的情況？</h4>
+                        <p>A: 可以在評估意見中註明需要澄清的部分，或直接聯絡需求單位進行溝通。</p>
+                    </div>
+                    <div class="faq-item">
+                        <h4>Q: 開發過程中發現需求變更怎麼辦？</h4>
+                        <p>A: 應與需求單位討論，重大變更可能需要重新提交需求申請。</p>
+                    </div>
+                    <div class="faq-item">
+                        <h4>Q: UAT 多次失敗如何處理？</h4>
+                        <p>A: 建議與需求單位和專案經理討論，評估是否需要重新定義需求或調整開發方向。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goBack() {
+            google.script.host.close();
+        }
+    </script>
+
+    <style>
+        .manual-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        .step {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: white;
+            border-left: 4px solid #28a745;
+            border-radius: 4px;
+        }
+        
+        .tip, .warning {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        
+        .tip {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 2px;
+        }
+        
+        .status.evaluating { background: #ffc107; color: #212529; }
+        .status.developing { background: #17a2b8; color: white; }
+        .status.dev-complete { background: #28a745; color: white; }
+        
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+        
+        .flow-step {
+            display: flex;
+            align-items: center;
+        }
+        
+        .arrow {
+            margin: 0 10px;
+            font-size: 18px;
+            color: #6c757d;
+        }
+        
+        .flow-note {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .best-practices h4 {
+            color: #28a745;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .faq-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .faq-item h4 {
+            color: #28a745;
+            margin-bottom: 8px;
+        }
+    </style>
+</body>
+</html>

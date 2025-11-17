@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>維運單位使用者手冊</title>
+    <?!= include('common'); ?>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>維運單位使用者手冊</h1>
+            <button onclick="goBack()" class="btn btn-secondary">返回</button>
+        </div>
+
+        <div class="manual-content">
+            <div class="section">
+                <h2>1. 系統概述</h2>
+                <p>作為維運單位人員，您負責管理通過 UAT 測試的系統上線作業，確保系統順利部署到生產環境。</p>
+            </div>
+
+            <div class="section">
+                <h2>2. 主要功能</h2>
+                <ul>
+                    <li><strong>上線管理</strong>：管理待上線的系統需求</li>
+                    <li><strong>部署作業</strong>：執行系統部署到生產環境</li>
+                    <li><strong>狀態更新</strong>：更新系統上線狀態</li>
+                    <li><strong>通知機制</strong>：通知相關人員上線完成</li>
+                </ul>
+            </div>
+
+            <div class="section">
+                <h2>3. 操作流程</h2>
+                
+                <div class="step">
+                    <h3>步驟 1：查看待上線清單</h3>
+                    <ol>
+                        <li>登入系統後，點擊「待上線清單」</li>
+                        <li>系統會顯示所有狀態為「UAT完成」的需求</li>
+                        <li>點擊需求項目查看詳細資訊</li>
+                        <li>檢視需求內容、開發記錄和 UAT 測試結果</li>
+                    </ol>
+                    <div class="tip">
+                        <strong>檢查要點：</strong>
+                        <ul>
+                            <li>確認 UAT 測試已通過</li>
+                            <li>檢視開發測試記錄</li>
+                            <li>確認部署需求和環境</li>
+                            <li>評估上線風險</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 2：準備上線作業</h3>
+                    <ol>
+                        <li>檢查生產環境狀態</li>
+                        <li>確認部署時間和維護視窗</li>
+                        <li>準備回滾計畫</li>
+                        <li>通知相關人員上線時程</li>
+                    </ol>
+                    <div class="warning">
+                        <strong>注意事項：</strong>
+                        <ul>
+                            <li>確保在維護視窗內進行部署</li>
+                            <li>備份現有系統和資料</li>
+                            <li>準備緊急聯絡清單</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 3：執行系統上線</h3>
+                    <ol>
+                        <li>在待上線清單中點擊「執行上線」</li>
+                        <li>填寫上線作業記錄</li>
+                        <li>記錄上線時間、執行人員等資訊</li>
+                        <li>執行實際的系統部署作業</li>
+                        <li>進行上線後驗證測試</li>
+                    </ol>
+                </div>
+
+                <div class="step">
+                    <h3>步驟 4：完成上線並通知</h3>
+                    <ol>
+                        <li>確認系統運作正常後，點擊「上線完成」</li>
+                        <li>系統會自動更新狀態為「已上線」</li>
+                        <li>系統會自動通知原需求單位</li>
+                        <li>記錄上線完成時間和相關資訊</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>4. 批次處理功能</h2>
+                <div class="batch-operations">
+                    <h4>批次上線作業：</h4>
+                    <ol>
+                        <li>在待上線清單中選擇多個需求</li>
+                        <li>點擊「批次上線」按鈕</li>
+                        <li>確認上線清單和順序</li>
+                        <li>執行批次部署作業</li>
+                        <li>逐一確認每個系統的上線狀態</li>
+                    </ol>
+                    <div class="tip">
+                        <strong>批次處理建議：</strong>
+                        <ul>
+                            <li>相關性高的系統可以批次處理</li>
+                            <li>注意系統間的相依性</li>
+                            <li>預留充足的測試時間</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>5. 狀態管理</h2>
+                <div class="status-flow">
+                    <h4>維運流程狀態：</h4>
+                    <div class="flow-diagram">
+                        <div class="flow-step">
+                            <span class="status uat-complete">UAT完成</span>
+                            <div class="arrow">→</div>
+                        </div>
+                        <div class="flow-step">
+                            <span class="status deployed">已上線</span>
+                            <div class="arrow">→</div>
+                        </div>
+                        <div class="flow-step">
+                            <span class="status complete">開發完成以上線</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>6. 緊急處理程序</h2>
+                <div class="emergency-procedures">
+                    <h4>上線失敗處理：</h4>
+                    <ol>
+                        <li>立即停止部署作業</li>
+                        <li>評估影響範圍</li>
+                        <li>執行回滾程序</li>
+                        <li>通知相關人員</li>
+                        <li>記錄失敗原因和處理過程</li>
+                        <li>與開發單位討論修正方案</li>
+                    </ol>
+                    
+                    <h4>生產環境問題：</h4>
+                    <ol>
+                        <li>立即評估問題嚴重性</li>
+                        <li>必要時執行緊急回滾</li>
+                        <li>通知業務單位和管理層</li>
+                        <li>啟動緊急修復程序</li>
+                        <li>記錄事件和處理過程</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>7. 最佳實務</h2>
+                <div class="best-practices">
+                    <h4>上線前檢查：</h4>
+                    <ul>
+                        <li>確認所有測試都已通過</li>
+                        <li>檢查系統相依性</li>
+                        <li>驗證部署腳本和程序</li>
+                        <li>確認回滾計畫可行</li>
+                    </ul>
+                    
+                    <h4>上線作業：</h4>
+                    <ul>
+                        <li>遵循標準作業程序</li>
+                        <li>詳細記錄每個步驟</li>
+                        <li>進行充分的驗證測試</li>
+                        <li>保持與相關人員的溝通</li>
+                    </ul>
+                    
+                    <h4>上線後監控：</h4>
+                    <ul>
+                        <li>監控系統效能和穩定性</li>
+                        <li>關注使用者回饋</li>
+                        <li>準備快速回應機制</li>
+                        <li>定期檢視系統狀態</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>8. 常見問題</h2>
+                <div class="faq">
+                    <div class="faq-item">
+                        <h4>Q: 上線時發現問題怎麼辦？</h4>
+                        <p>A: 立即停止部署，評估問題嚴重性，必要時執行回滾程序，並與開發單位討論解決方案。</p>
+                    </div>
+                    <div class="faq-item">
+                        <h4>Q: 如何安排上線時程？</h4>
+                        <p>A: 建議在業務低峰時段進行，預留充足的測試和回滾時間，並提前通知相關人員。</p>
+                    </div>
+                    <div class="faq-item">
+                        <h4>Q: 批次上線時某個系統失敗怎麼處理？</h4>
+                        <p>A: 立即停止後續部署，處理失敗的系統，評估是否影響已上線的系統，必要時進行部分回滾。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function goBack() {
+            google.script.host.close();
+        }
+    </script>
+
+    <style>
+        .manual-content {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+        }
+        
+        .step {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: white;
+            border-left: 4px solid #fd7e14;
+            border-radius: 4px;
+        }
+        
+        .tip, .warning {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        
+        .tip {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        
+        .warning {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 2px;
+        }
+        
+        .status.uat-complete { background: #6f42c1; color: white; }
+        .status.deployed { background: #fd7e14; color: white; }
+        .status.complete { background: #6c757d; color: white; }
+        
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+        
+        .flow-step {
+            display: flex;
+            align-items: center;
+        }
+        
+        .arrow {
+            margin: 0 10px;
+            font-size: 18px;
+            color: #6c757d;
+        }
+        
+        .batch-operations, .emergency-procedures {
+            background: white;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        
+        .best-practices h4 {
+            color: #fd7e14;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .emergency-procedures h4 {
+            color: #dc3545;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .faq-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .faq-item h4 {
+            color: #fd7e14;
+            margin-bottom: 8px;
+        }
+    </style>
+</body>
+</html>

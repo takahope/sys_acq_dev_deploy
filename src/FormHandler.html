@@ -1,0 +1,1779 @@
+<script>
+/**
+ * 系統開發流程電子化 - 表單處理框架
+ * 
+ * 此檔案包含通用的表單驗證、AJAX 通訊和錯誤處理功能
+ */
+
+// ==================== 表單驗證框架 ====================
+
+/**
+ * 表單驗證器類別
+ */
+class FormValidator {
+    constructor(formElement) {
+        this.form = formElement;
+        this.rules = new Map();
+        this.errors = new Map();
+        this.isValid = true;
+    }
+
+    /**
+     * 添加驗證規則
+     * @param {string} fieldName 欄位名稱
+     * @param {Array} rules 驗證規則陣列
+     */
+    addRule(fieldName, rules) {
+        this.rules.set(fieldName, rules);
+        return this;
+    }
+
+    /**
+     * 驗證單一欄位
+     * @param {string} fieldName 欄位名稱
+     * @param {any} value 欄位值
+     * @returns {boolean} 是否通過驗證
+     */
+    validateField(fieldName, value) {
+        const rules = this.rules.get(fieldName);
+        if (!rules) return true;
+
+        const fieldErrors = [];
+
+        for (const rule of rules) {
+            const result = this.executeRule(rule, value, fieldName);
+            if (!result.isValid) {
+                fieldErrors.push(result.message);
+            }
+        }
+
+        if (fieldErrors.length > 0) {
+            this.errors.set(fieldName, fieldErrors);
+            this.showFieldError(fieldName, fieldErrors[0]);
+            return false;
+        } else {
+            this.errors.delete(fieldName);
+            this.clearFieldError(fieldName);
+            return true;
+        }
+    }
+
+    /**
+     * 執行單一驗證規則
+     * @param {Object} rule 驗證規則
+     * @param {any} value 欄位值
+     * @param {string} fieldName 欄位名稱
+     * @returns {Object} 驗證結果
+     */
+    executeRule(rule, value, fieldName) {
+        const { type, params = {}, message } = rule;
+
+        switch (type) {
+            case 'required':
+                return {
+                    isValid: this.isRequired(value),
+                    message: message || `${this.getFieldLabel(fieldName)}為必填欄位`
+                };
+
+            case 'email':
+                return {
+                    isValid: !value || this.isValidEmail(value),
+                    message: message || `${this.getFieldLabel(fieldName)}格式不正確`
+                };
+
+            case 'minLength':
+                return {
+                    isValid: !value || value.length >= params.length,
+                    message: message || `${this.getFieldLabel(fieldName)}至少需要 ${params.length} 個字元`
+                };
+
+            case 'maxLength':
+                return {
+                    isValid: !value || value.length <= params.length,
+                    message: message || `${this.getFieldLabel(fieldName)}不能超過 ${params.length} 個字元`
+                };
+
+            case 'pattern':
+                return {
+                    isValid: !value || params.regex.test(value),
+                    message: message || `${this.getFieldLabel(fieldName)}格式不正確`
+                };
+
+            case 'custom':
+                return params.validator(value, fieldName);
+
+            case 'checked':
+                return {
+                    isValid: value === 'on' || value === true,
+                    message: message || `請勾選 ${this.getFieldLabel(fieldName)}`
+                };
+
+            default:
+                return { isValid: true, message: '' };
+        }
+    }
+
+    /**
+     * 驗證整個表單
+     * @returns {boolean} 是否通過驗證
+     */
+    validate() {
+        this.errors.clear();
+        this.isValid = true;
+
+        const formData = new FormData(this.form);
+
+        for (const [fieldName] of this.rules) {
+            const field = this.form.querySelector(`[name="${fieldName}"]`);
+            let value;
+            
+            if (field && field.type === 'checkbox') {
+                value = field.checked;
+            } else {
+                value = formData.get(fieldName);
+            }
+            
+            const fieldValid = this.validateField(fieldName, value);
+            if (!fieldValid) {
+                this.isValid = false;
+            }
+        }
+
+        return this.isValid;
+    }
+
+    /**
+     * 取得所有錯誤訊息
+     * @returns {Object} 錯誤訊息物件
+     */
+    getErrors() {
+        const errorObj = {};
+        for (const [field, errors] of this.errors) {
+            errorObj[field] = errors;
+        }
+        return errorObj;
+    }
+
+    /**
+     * 清除所有錯誤訊息
+     */
+    clearErrors() {
+        this.errors.clear();
+        this.form.querySelectorAll('.is-invalid').forEach(field => {
+            field.classList.remove('is-invalid');
+        });
+        this.form.querySelectorAll('.invalid-feedback').forEach(feedback => {
+            feedback.style.display = 'none';
+        });
+    }
+
+    /**
+     * 顯示欄位錯誤訊息
+     * @param {string} fieldName 欄位名稱
+     * @param {string} message 錯誤訊息
+     */
+    showFieldError(fieldName, message) {
+        const field = this.form.querySelector(`[name="${fieldName}"]`);
+        if (!field) return;
+
+        field.classList.add('is-invalid');
+        
+        let feedback = field.parentNode.querySelector('.invalid-feedback');
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            field.parentNode.appendChild(feedback);
+        }
+        
+        feedback.textContent = message;
+        feedback.style.display = 'block';
+    }
+
+    /**
+     * 清除欄位錯誤訊息
+     * @param {string} fieldName 欄位名稱
+     */
+    clearFieldError(fieldName) {
+        const field = this.form.querySelector(`[name="${fieldName}"]`);
+        if (!field) return;
+
+        field.classList.remove('is-invalid');
+        const feedback = field.parentNode.querySelector('.invalid-feedback');
+        if (feedback) {
+            feedback.style.display = 'none';
+        }
+    }
+
+    /**
+     * 取得欄位標籤
+     * @param {string} fieldName 欄位名稱
+     * @returns {string} 欄位標籤
+     */
+    getFieldLabel(fieldName) {
+        const field = this.form.querySelector(`[name="${fieldName}"]`);
+        if (!field) return fieldName;
+
+        const label = this.form.querySelector(`label[for="${field.id}"]`);
+        if (label) {
+            return label.textContent.replace('*', '').trim();
+        }
+
+        return field.getAttribute('placeholder') || fieldName;
+    }
+
+    /**
+     * 檢查是否為必填
+     * @param {any} value 值
+     * @returns {boolean} 是否有值
+     */
+    isRequired(value) {
+        return value !== null && value !== undefined && value.toString().trim() !== '';
+    }
+
+    /**
+     * 檢查電子郵件格式
+     * @param {string} email 電子郵件
+     * @returns {boolean} 是否為有效格式
+     */
+    isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+}
+
+// ==================== AJAX 通訊框架 ====================
+
+/**
+ * AJAX 請求管理器
+ */
+class AjaxManager {
+    constructor() {
+        this.defaultOptions = {
+            timeout: 30000,
+            retries: 3,
+            retryDelay: 1000
+        };
+    }
+
+    /**
+     * 發送 GET 請求
+     * @param {string} functionName Google Apps Script 函數名稱
+     * @param {Object} params 參數
+     * @param {Object} options 選項
+     * @returns {Promise} Promise 物件
+     */
+    async get(functionName, params = {}, options = {}) {
+        return this.request('GET', functionName, params, options);
+    }
+
+    /**
+     * 發送 POST 請求
+     * @param {string} functionName Google Apps Script 函數名稱
+     * @param {Object} data 資料
+     * @param {Object} options 選項
+     * @returns {Promise} Promise 物件
+     */
+    async post(functionName, data = {}, options = {}) {
+        return this.request('POST', functionName, data, options);
+    }
+
+    /**
+     * 發送請求
+     * @param {string} method HTTP 方法
+     * @param {string} functionName 函數名稱
+     * @param {Object} data 資料
+     * @param {Object} options 選項
+     * @returns {Promise} Promise 物件
+     */
+    async request(method, functionName, data = {}, options = {}) {
+        const config = { ...this.defaultOptions, ...options };
+        let lastError;
+
+        for (let attempt = 1; attempt <= config.retries; attempt++) {
+            try {
+                const result = await this.executeRequest(method, functionName, data, config);
+                return result;
+            } catch (error) {
+                lastError = error;
+                console.warn(`請求失敗 (嘗試 ${attempt}/${config.retries}):`, error);
+
+                if (attempt < config.retries) {
+                    await this.delay(config.retryDelay * attempt);
+                }
+            }
+        }
+
+        throw lastError;
+    }
+
+    /**
+     * 執行單次請求
+     * @param {string} method HTTP 方法
+     * @param {string} functionName 函數名稱
+     * @param {Object} data 資料
+     * @param {Object} config 設定
+     * @returns {Promise} Promise 物件
+     */
+    executeRequest(method, functionName, data, config) {
+        return new Promise((resolve, reject) => {
+            const timeoutId = setTimeout(() => {
+                reject(new Error('請求逾時'));
+            }, config.timeout);
+
+            try {
+                // 使用 Google Apps Script 的 google.script.run
+                const runner = google.script.run
+                    .withSuccessHandler((result) => {
+                        clearTimeout(timeoutId);
+                        resolve(result);
+                    })
+                    .withFailureHandler((error) => {
+                        clearTimeout(timeoutId);
+                        
+                        // 使用新的錯誤處理機制
+                        if (typeof window.handleGASError === 'function') {
+                            window.handleGASError(error, functionName);
+                        }
+                        
+                        reject(new Error(error.message || '伺服器錯誤'));
+                    });
+
+                // 執行對應的伺服器端函數
+                if (method === 'GET') {
+                    runner[functionName](data);
+                } else {
+                    runner[functionName](data);
+                }
+            } catch (error) {
+                clearTimeout(timeoutId);
+                reject(error);
+            }
+        });
+    }
+
+    /**
+     * 延遲函數
+     * @param {number} ms 毫秒數
+     * @returns {Promise} Promise 物件
+     */
+    delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+}
+
+// ==================== 錯誤訊息顯示框架 ====================
+
+/**
+ * 訊息顯示管理器
+ */
+class MessageManager {
+    constructor() {
+        this.container = null;
+        this.autoHideDelay = 5000;
+        this.init();
+    }
+
+    /**
+     * 初始化訊息容器
+     */
+    init() {
+        // 尋找現有的訊息容器
+        this.container = document.getElementById('messageContainer');
+        
+        // 如果不存在則建立
+        if (!this.container) {
+            this.container = document.createElement('div');
+            this.container.id = 'messageContainer';
+            this.container.className = 'message-container';
+            this.container.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 9999;
+                max-width: 400px;
+            `;
+            document.body.appendChild(this.container);
+        }
+    }
+
+    /**
+     * 顯示成功訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showSuccess(message, options = {}) {
+        this.showMessage(message, 'success', options);
+    }
+
+    /**
+     * 顯示錯誤訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showError(message, options = {}) {
+        this.showMessage(message, 'error', options);
+        
+        // 如果前端錯誤處理器可用，也使用 Toast 通知
+        if (typeof window.showToast === 'function') {
+            window.showToast('操作失敗', message, 'error');
+        }
+    }
+
+    /**
+     * 顯示警告訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showWarning(message, options = {}) {
+        this.showMessage(message, 'warning', options);
+    }
+
+    /**
+     * 顯示資訊訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showInfo(message, options = {}) {
+        this.showMessage(message, 'info', options);
+    }
+
+    /**
+     * 顯示訊息
+     * @param {string} message 訊息內容
+     * @param {string} type 訊息類型
+     * @param {Object} options 選項
+     */
+    showMessage(message, type = 'info', options = {}) {
+        const config = {
+            autoHide: true,
+            duration: this.autoHideDelay,
+            closable: true,
+            ...options
+        };
+
+        const messageElement = this.createMessageElement(message, type, config);
+        this.container.appendChild(messageElement);
+
+        // 觸發動畫
+        setTimeout(() => {
+            messageElement.classList.add('show');
+        }, 10);
+
+        // 自動隱藏
+        if (config.autoHide) {
+            setTimeout(() => {
+                this.hideMessage(messageElement);
+            }, config.duration);
+        }
+
+        return messageElement;
+    }
+
+    /**
+     * 建立訊息元素
+     * @param {string} message 訊息內容
+     * @param {string} type 訊息類型
+     * @param {Object} config 設定
+     * @returns {HTMLElement} 訊息元素
+     */
+    createMessageElement(message, type, config) {
+        const element = document.createElement('div');
+        element.className = `alert alert-${this.getBootstrapType(type)} alert-dismissible message-item`;
+        element.style.cssText = `
+            margin-bottom: 10px;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        `;
+
+        const icon = this.getIcon(type);
+        let html = `
+            <div class="d-flex align-items-center">
+                <i class="bi bi-${icon} me-2"></i>
+                <div class="flex-grow-1">${message}</div>
+        `;
+
+        if (config.closable) {
+            html += `
+                <button type="button" class="btn-close" onclick="messageManager.hideMessage(this.parentElement.parentElement)"></button>
+            `;
+        }
+
+        html += '</div>';
+        element.innerHTML = html;
+
+        // 添加顯示樣式
+        element.classList.add('show');
+        element.style.opacity = '0';
+        element.style.transform = 'translateX(100%)';
+
+        return element;
+    }
+
+    /**
+     * 隱藏訊息
+     * @param {HTMLElement} messageElement 訊息元素
+     */
+    hideMessage(messageElement) {
+        if (!messageElement) return;
+
+        messageElement.style.opacity = '0';
+        messageElement.style.transform = 'translateX(100%)';
+
+        setTimeout(() => {
+            if (messageElement.parentNode) {
+                messageElement.parentNode.removeChild(messageElement);
+            }
+        }, 300);
+    }
+
+    /**
+     * 清除所有訊息
+     */
+    clearAll() {
+        const messages = this.container.querySelectorAll('.message-item');
+        messages.forEach(message => this.hideMessage(message));
+    }
+
+    /**
+     * 取得 Bootstrap 類型
+     * @param {string} type 訊息類型
+     * @returns {string} Bootstrap 類型
+     */
+    getBootstrapType(type) {
+        const typeMap = {
+            'success': 'success',
+            'error': 'danger',
+            'warning': 'warning',
+            'info': 'info'
+        };
+        return typeMap[type] || 'info';
+    }
+
+    /**
+     * 取得圖示
+     * @param {string} type 訊息類型
+     * @returns {string} 圖示名稱
+     */
+    getIcon(type) {
+        const iconMap = {
+            'success': 'check-circle-fill',
+            'error': 'exclamation-triangle-fill',
+            'warning': 'exclamation-triangle-fill',
+            'info': 'info-circle-fill'
+        };
+        return iconMap[type] || 'info-circle-fill';
+    }
+}
+
+// ==================== 表單處理主類別 ====================
+
+/**
+ * 表單處理器主類別
+ */
+class FormHandler {
+    constructor(formElement, options = {}) {
+        this.form = formElement;
+        this.validator = new FormValidator(formElement);
+        this.ajax = new AjaxManager();
+        this.messageManager = new MessageManager();
+        this.options = {
+            validateOnBlur: true,
+            validateOnInput: false,
+            showSuccessMessage: true,
+            showErrorMessage: true,
+            ...options
+        };
+
+        this.init();
+    }
+
+    /**
+     * 初始化表單處理器
+     */
+    init() {
+        this.setupEventListeners();
+        this.setupValidation();
+    }
+
+    /**
+     * 設定事件監聽器
+     */
+    setupEventListeners() {
+        // 表單提交事件
+        this.form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleSubmit();
+        });
+
+        // 欄位驗證事件
+        if (this.options.validateOnBlur) {
+            this.form.addEventListener('blur', (e) => {
+                if (e.target.matches('input, select, textarea')) {
+                    this.validateField(e.target.name, e.target.value);
+                }
+            }, true);
+        }
+
+        if (this.options.validateOnInput) {
+            this.form.addEventListener('input', (e) => {
+                if (e.target.matches('input, select, textarea')) {
+                    this.debounce(() => {
+                        this.validateField(e.target.name, e.target.value);
+                    }, 300)();
+                }
+            });
+        }
+    }
+
+    /**
+     * 設定驗證規則
+     */
+    setupValidation() {
+        // 從 HTML 屬性自動設定驗證規則
+        const fields = this.form.querySelectorAll('[data-validate]');
+        fields.forEach(field => {
+            const rules = this.parseValidationRules(field);
+            if (rules.length > 0) {
+                this.validator.addRule(field.name, rules);
+            }
+        });
+    }
+
+    /**
+     * 解析驗證規則
+     * @param {HTMLElement} field 欄位元素
+     * @returns {Array} 驗證規則陣列
+     */
+    parseValidationRules(field) {
+        const rules = [];
+        const validateAttr = field.getAttribute('data-validate');
+        
+        if (!validateAttr) return rules;
+
+        const ruleStrings = validateAttr.split('|');
+        
+        ruleStrings.forEach(ruleString => {
+            const [type, params] = ruleString.split(':');
+            const rule = { type };
+
+            switch (type) {
+                case 'required':
+                    // 對於複選框，使用 checked 驗證
+                    if (field.type === 'checkbox') {
+                        rule.type = 'checked';
+                    }
+                    rules.push(rule);
+                    break;
+                case 'email':
+                    rules.push(rule);
+                    break;
+                case 'minLength':
+                    rule.params = { length: parseInt(params) };
+                    rules.push(rule);
+                    break;
+                case 'maxLength':
+                    rule.params = { length: parseInt(params) };
+                    rules.push(rule);
+                    break;
+                case 'pattern':
+                    rule.params = { regex: new RegExp(params) };
+                    rules.push(rule);
+                    break;
+            }
+        });
+
+        return rules;
+    }
+
+    /**
+     * 驗證欄位
+     * @param {string} fieldName 欄位名稱
+     * @param {any} value 欄位值
+     * @returns {boolean} 是否通過驗證
+     */
+    validateField(fieldName, value) {
+        return this.validator.validateField(fieldName, value);
+    }
+
+    /**
+     * 處理表單提交
+     */
+    async handleSubmit() {
+        try {
+            // 顯示載入狀態
+            this.setLoading(true);
+
+            // 驗證表單
+            if (!this.validator.validate()) {
+                this.setLoading(false);
+                if (this.options.showErrorMessage) {
+                    this.messageManager.showError('請檢查表單內容並修正錯誤');
+                }
+                return;
+            }
+
+            // 取得表單資料
+            const formData = this.getFormData();
+
+            // 取得提交函數名稱
+            const submitFunction = this.form.getAttribute('data-submit-function');
+            if (!submitFunction) {
+                throw new Error('未指定提交函數');
+            }
+
+            // 提交資料
+            const result = await this.ajax.post(submitFunction, formData);
+
+            // 處理成功回應
+            this.handleSuccess(result);
+
+        } catch (error) {
+            // 處理錯誤
+            this.handleError(error);
+        } finally {
+            // 隱藏載入狀態
+            this.setLoading(false);
+        }
+    }
+
+    /**
+     * 取得表單資料
+     * @returns {Object} 表單資料物件
+     */
+    getFormData() {
+        const formData = new FormData(this.form);
+        const data = {};
+
+        // 處理一般欄位
+        for (const [key, value] of formData.entries()) {
+            data[key] = value;
+        }
+
+        // 處理複選框（未勾選的複選框不會出現在 FormData 中）
+        const checkboxes = this.form.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(checkbox => {
+            if (checkbox.name) {
+                data[checkbox.name] = checkbox.checked;
+            }
+        });
+
+        return data;
+    }
+
+    /**
+     * 處理成功回應
+     * @param {Object} result 回應結果
+     */
+    handleSuccess(result) {
+        if (this.options.showSuccessMessage) {
+            const message = result.message || '操作成功完成';
+            this.messageManager.showSuccess(message);
+        }
+
+        // 觸發自定義成功事件
+        const event = new CustomEvent('formSuccess', { detail: result });
+        this.form.dispatchEvent(event);
+
+        // 重置表單（如果設定）
+        if (this.form.hasAttribute('data-reset-on-success')) {
+            this.resetForm();
+        }
+    }
+
+    /**
+     * 處理錯誤
+     * @param {Error} error 錯誤物件
+     */
+    handleError(error) {
+        console.error('表單提交錯誤:', error);
+
+        // 使用新的前端錯誤處理機制
+        if (typeof window.handleGASError === 'function') {
+            window.handleGASError(error, 'FormSubmission');
+        }
+
+        if (this.options.showErrorMessage) {
+            const message = error.message || '操作失敗，請稍後再試';
+            this.messageManager.showError(message);
+        }
+
+        // 觸發自定義錯誤事件
+        const event = new CustomEvent('formError', { detail: error });
+        this.form.dispatchEvent(event);
+    }
+
+    /**
+     * 設定載入狀態
+     * @param {boolean} loading 是否載入中
+     */
+    setLoading(loading) {
+        const submitButton = this.form.querySelector('[type="submit"]');
+        
+        if (loading) {
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>處理中...';
+            }
+            this.form.classList.add('loading');
+        } else {
+            if (submitButton) {
+                submitButton.disabled = false;
+                const originalText = submitButton.getAttribute('data-original-text') || '提交';
+                submitButton.innerHTML = originalText;
+            }
+            this.form.classList.remove('loading');
+        }
+    }
+
+    /**
+     * 重置表單
+     */
+    resetForm() {
+        this.form.reset();
+        this.validator.clearErrors();
+    }
+
+    /**
+     * 防抖函數
+     * @param {Function} func 要執行的函數
+     * @param {number} delay 延遲時間
+     * @returns {Function} 防抖後的函數
+     */
+    debounce(func, delay) {
+        let timeoutId;
+        return function (...args) {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => func.apply(this, args), delay);
+        };
+    }
+}
+
+// ==================== 全域實例和工具函數 ====================
+
+// 建立全域實例
+const messageManager = new MessageManager();
+
+/**
+ * 初始化表單處理器
+ * @param {string|HTMLElement} formSelector 表單選擇器或元素
+ * @param {Object} options 選項
+ * @returns {FormHandler} 表單處理器實例
+ */
+function initFormHandler(formSelector, options = {}) {
+    const formElement = typeof formSelector === 'string' 
+        ? document.querySelector(formSelector) 
+        : formSelector;
+    
+    if (!formElement) {
+        throw new Error('找不到指定的表單元素');
+    }
+
+    return new FormHandler(formElement, options);
+}
+
+/**
+ * 快速顯示訊息的工具函數
+ */
+window.showSuccess = (message, options) => messageManager.showSuccess(message, options);
+window.showError = (message, options) => messageManager.showError(message, options);
+window.showWarning = (message, options) => messageManager.showWarning(message, options);
+window.showInfo = (message, options) => messageManager.showInfo(message, options);
+
+// 匯出到全域
+window.FormHandler = FormHandler;
+window.FormValidator = FormValidator;
+window.AjaxManager = AjaxManager;
+window.MessageManager = MessageManager;
+window.initFormHandler = initFormHandler;
+window.messageManager = messageManager;
+</script><script>
+/**
+ * 系統開發流程電子化 - 表單處理框架
+ * 
+ * 此檔案包含通用的表單驗證、AJAX 通訊和錯誤處理功能
+ */
+
+// ==================== 表單驗證框架 ====================
+
+/**
+ * 表單驗證器類別
+ */
+class FormValidator {
+    constructor(formElement) {
+        this.form = formElement;
+        this.rules = new Map();
+        this.errors = new Map();
+        this.isValid = true;
+    }
+
+    /**
+     * 添加驗證規則
+     * @param {string} fieldName 欄位名稱
+     * @param {Array} rules 驗證規則陣列
+     */
+    addRule(fieldName, rules) {
+        this.rules.set(fieldName, rules);
+        return this;
+    }
+
+    /**
+     * 驗證單一欄位
+     * @param {string} fieldName 欄位名稱
+     * @param {any} value 欄位值
+     * @returns {boolean} 是否通過驗證
+     */
+    validateField(fieldName, value) {
+        const rules = this.rules.get(fieldName);
+        if (!rules) return true;
+
+        const fieldErrors = [];
+
+        for (const rule of rules) {
+            const result = this.executeRule(rule, value, fieldName);
+            if (!result.isValid) {
+                fieldErrors.push(result.message);
+            }
+        }
+
+        if (fieldErrors.length > 0) {
+            this.errors.set(fieldName, fieldErrors);
+            this.showFieldError(fieldName, fieldErrors[0]);
+            return false;
+        } else {
+            this.errors.delete(fieldName);
+            this.clearFieldError(fieldName);
+            return true;
+        }
+    }
+
+    /**
+     * 執行單一驗證規則
+     * @param {Object} rule 驗證規則
+     * @param {any} value 欄位值
+     * @param {string} fieldName 欄位名稱
+     * @returns {Object} 驗證結果
+     */
+    executeRule(rule, value, fieldName) {
+        const { type, params = {}, message } = rule;
+
+        switch (type) {
+            case 'required':
+                return {
+                    isValid: this.isRequired(value),
+                    message: message || `${this.getFieldLabel(fieldName)}為必填欄位`
+                };
+
+            case 'email':
+                return {
+                    isValid: !value || this.isValidEmail(value),
+                    message: message || `${this.getFieldLabel(fieldName)}格式不正確`
+                };
+
+            case 'minLength':
+                return {
+                    isValid: !value || value.length >= params.length,
+                    message: message || `${this.getFieldLabel(fieldName)}至少需要 ${params.length} 個字元`
+                };
+
+            case 'maxLength':
+                return {
+                    isValid: !value || value.length <= params.length,
+                    message: message || `${this.getFieldLabel(fieldName)}不能超過 ${params.length} 個字元`
+                };
+
+            case 'pattern':
+                return {
+                    isValid: !value || params.regex.test(value),
+                    message: message || `${this.getFieldLabel(fieldName)}格式不正確`
+                };
+
+            case 'custom':
+                return params.validator(value, fieldName);
+
+            case 'checked':
+                return {
+                    isValid: value === 'on' || value === true,
+                    message: message || `請勾選 ${this.getFieldLabel(fieldName)}`
+                };
+
+            default:
+                return { isValid: true, message: '' };
+        }
+    }
+
+    /**
+     * 驗證整個表單
+     * @returns {boolean} 是否通過驗證
+     */
+    validate() {
+        this.errors.clear();
+        this.isValid = true;
+
+        const formData = new FormData(this.form);
+
+        for (const [fieldName] of this.rules) {
+            const field = this.form.querySelector(`[name="${fieldName}"]`);
+            let value;
+            
+            if (field && field.type === 'checkbox') {
+                value = field.checked;
+            } else {
+                value = formData.get(fieldName);
+            }
+            
+            const fieldValid = this.validateField(fieldName, value);
+            if (!fieldValid) {
+                this.isValid = false;
+            }
+        }
+
+        return this.isValid;
+    }
+
+    /**
+     * 取得所有錯誤訊息
+     * @returns {Object} 錯誤訊息物件
+     */
+    getErrors() {
+        const errorObj = {};
+        for (const [field, errors] of this.errors) {
+            errorObj[field] = errors;
+        }
+        return errorObj;
+    }
+
+    /**
+     * 清除所有錯誤訊息
+     */
+    clearErrors() {
+        this.errors.clear();
+        this.form.querySelectorAll('.is-invalid').forEach(field => {
+            field.classList.remove('is-invalid');
+        });
+        this.form.querySelectorAll('.invalid-feedback').forEach(feedback => {
+            feedback.style.display = 'none';
+        });
+    }
+
+    /**
+     * 顯示欄位錯誤訊息
+     * @param {string} fieldName 欄位名稱
+     * @param {string} message 錯誤訊息
+     */
+    showFieldError(fieldName, message) {
+        const field = this.form.querySelector(`[name="${fieldName}"]`);
+        if (!field) return;
+
+        field.classList.add('is-invalid');
+        
+        let feedback = field.parentNode.querySelector('.invalid-feedback');
+        if (!feedback) {
+            feedback = document.createElement('div');
+            feedback.className = 'invalid-feedback';
+            field.parentNode.appendChild(feedback);
+        }
+        
+        feedback.textContent = message;
+        feedback.style.display = 'block';
+    }
+
+    /**
+     * 清除欄位錯誤訊息
+     * @param {string} fieldName 欄位名稱
+     */
+    clearFieldError(fieldName) {
+        const field = this.form.querySelector(`[name="${fieldName}"]`);
+        if (!field) return;
+
+        field.classList.remove('is-invalid');
+        const feedback = field.parentNode.querySelector('.invalid-feedback');
+        if (feedback) {
+            feedback.style.display = 'none';
+        }
+    }
+
+    /**
+     * 取得欄位標籤
+     * @param {string} fieldName 欄位名稱
+     * @returns {string} 欄位標籤
+     */
+    getFieldLabel(fieldName) {
+        const field = this.form.querySelector(`[name="${fieldName}"]`);
+        if (!field) return fieldName;
+
+        const label = this.form.querySelector(`label[for="${field.id}"]`);
+        if (label) {
+            return label.textContent.replace('*', '').trim();
+        }
+
+        return field.getAttribute('placeholder') || fieldName;
+    }
+
+    /**
+     * 檢查是否為必填
+     * @param {any} value 值
+     * @returns {boolean} 是否有值
+     */
+    isRequired(value) {
+        return value !== null && value !== undefined && value.toString().trim() !== '';
+    }
+
+    /**
+     * 檢查電子郵件格式
+     * @param {string} email 電子郵件
+     * @returns {boolean} 是否為有效格式
+     */
+    isValidEmail(email) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailRegex.test(email);
+    }
+}
+
+// ==================== AJAX 通訊框架 ====================
+
+/**
+ * AJAX 請求管理器
+ */
+class AjaxManager {
+    constructor() {
+        this.defaultOptions = {
+            timeout: 30000,
+            retries: 3,
+            retryDelay: 1000
+        };
+    }
+
+    /**
+     * 發送 GET 請求
+     * @param {string} functionName Google Apps Script 函數名稱
+     * @param {Object} params 參數
+     * @param {Object} options 選項
+     * @returns {Promise} Promise 物件
+     */
+    async get(functionName, params = {}, options = {}) {
+        return this.request('GET', functionName, params, options);
+    }
+
+    /**
+     * 發送 POST 請求
+     * @param {string} functionName Google Apps Script 函數名稱
+     * @param {Object} data 資料
+     * @param {Object} options 選項
+     * @returns {Promise} Promise 物件
+     */
+    async post(functionName, data = {}, options = {}) {
+        return this.request('POST', functionName, data, options);
+    }
+
+    /**
+     * 發送請求
+     * @param {string} method HTTP 方法
+     * @param {string} functionName 函數名稱
+     * @param {Object} data 資料
+     * @param {Object} options 選項
+     * @returns {Promise} Promise 物件
+     */
+    async request(method, functionName, data = {}, options = {}) {
+        const config = { ...this.defaultOptions, ...options };
+        let lastError;
+
+        for (let attempt = 1; attempt <= config.retries; attempt++) {
+            try {
+                const result = await this.executeRequest(method, functionName, data, config);
+                return result;
+            } catch (error) {
+                lastError = error;
+                console.warn(`請求失敗 (嘗試 ${attempt}/${config.retries}):`, error);
+
+                if (attempt < config.retries) {
+                    await this.delay(config.retryDelay * attempt);
+                }
+            }
+        }
+
+        throw lastError;
+    }
+
+    /**
+     * 執行單次請求
+     * @param {string} method HTTP 方法
+     * @param {string} functionName 函數名稱
+     * @param {Object} data 資料
+     * @param {Object} config 設定
+     * @returns {Promise} Promise 物件
+     */
+    executeRequest(method, functionName, data, config) {
+        return new Promise((resolve, reject) => {
+            const timeoutId = setTimeout(() => {
+                reject(new Error('請求逾時'));
+            }, config.timeout);
+
+            try {
+                // 使用 Google Apps Script 的 google.script.run
+                const runner = google.script.run
+                    .withSuccessHandler((result) => {
+                        clearTimeout(timeoutId);
+                        resolve(result);
+                    })
+                    .withFailureHandler((error) => {
+                        clearTimeout(timeoutId);
+                        
+                        // 使用新的錯誤處理機制
+                        if (typeof window.handleGASError === 'function') {
+                            window.handleGASError(error, functionName);
+                        }
+                        
+                        reject(new Error(error.message || '伺服器錯誤'));
+                    });
+
+                // 執行對應的伺服器端函數
+                if (method === 'GET') {
+                    runner[functionName](data);
+                } else {
+                    runner[functionName](data);
+                }
+            } catch (error) {
+                clearTimeout(timeoutId);
+                reject(error);
+            }
+        });
+    }
+
+    /**
+     * 延遲函數
+     * @param {number} ms 毫秒數
+     * @returns {Promise} Promise 物件
+     */
+    delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+}
+
+// ==================== 錯誤訊息顯示框架 ====================
+
+/**
+ * 訊息顯示管理器
+ */
+class MessageManager {
+    constructor() {
+        this.container = null;
+        this.autoHideDelay = 5000;
+        this.init();
+    }
+
+    /**
+     * 初始化訊息容器
+     */
+    init() {
+        // 尋找現有的訊息容器
+        this.container = document.getElementById('messageContainer');
+        
+        // 如果不存在則建立
+        if (!this.container) {
+            this.container = document.createElement('div');
+            this.container.id = 'messageContainer';
+            this.container.className = 'message-container';
+            this.container.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 9999;
+                max-width: 400px;
+            `;
+            document.body.appendChild(this.container);
+        }
+    }
+
+    /**
+     * 顯示成功訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showSuccess(message, options = {}) {
+        this.showMessage(message, 'success', options);
+    }
+
+    /**
+     * 顯示錯誤訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showError(message, options = {}) {
+        this.showMessage(message, 'error', options);
+        
+        // 如果前端錯誤處理器可用，也使用 Toast 通知
+        if (typeof window.showToast === 'function') {
+            window.showToast('操作失敗', message, 'error');
+        }
+    }
+
+    /**
+     * 顯示警告訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showWarning(message, options = {}) {
+        this.showMessage(message, 'warning', options);
+    }
+
+    /**
+     * 顯示資訊訊息
+     * @param {string} message 訊息內容
+     * @param {Object} options 選項
+     */
+    showInfo(message, options = {}) {
+        this.showMessage(message, 'info', options);
+    }
+
+    /**
+     * 顯示訊息
+     * @param {string} message 訊息內容
+     * @param {string} type 訊息類型
+     * @param {Object} options 選項
+     */
+    showMessage(message, type = 'info', options = {}) {
+        const config = {
+            autoHide: true,
+            duration: this.autoHideDelay,
+            closable: true,
+            ...options
+        };
+
+        const messageElement = this.createMessageElement(message, type, config);
+        this.container.appendChild(messageElement);
+
+        // 觸發動畫
+        setTimeout(() => {
+            messageElement.classList.add('show');
+        }, 10);
+
+        // 自動隱藏
+        if (config.autoHide) {
+            setTimeout(() => {
+                this.hideMessage(messageElement);
+            }, config.duration);
+        }
+
+        return messageElement;
+    }
+
+    /**
+     * 建立訊息元素
+     * @param {string} message 訊息內容
+     * @param {string} type 訊息類型
+     * @param {Object} config 設定
+     * @returns {HTMLElement} 訊息元素
+     */
+    createMessageElement(message, type, config) {
+        const element = document.createElement('div');
+        element.className = `alert alert-${this.getBootstrapType(type)} alert-dismissible message-item`;
+        element.style.cssText = `
+            margin-bottom: 10px;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        `;
+
+        const icon = this.getIcon(type);
+        let html = `
+            <div class="d-flex align-items-center">
+                <i class="bi bi-${icon} me-2"></i>
+                <div class="flex-grow-1">${message}</div>
+        `;
+
+        if (config.closable) {
+            html += `
+                <button type="button" class="btn-close" onclick="messageManager.hideMessage(this.parentElement.parentElement)"></button>
+            `;
+        }
+
+        html += '</div>';
+        element.innerHTML = html;
+
+        // 添加顯示樣式
+        element.classList.add('show');
+        element.style.opacity = '0';
+        element.style.transform = 'translateX(100%)';
+
+        return element;
+    }
+
+    /**
+     * 隱藏訊息
+     * @param {HTMLElement} messageElement 訊息元素
+     */
+    hideMessage(messageElement) {
+        if (!messageElement) return;
+
+        messageElement.style.opacity = '0';
+        messageElement.style.transform = 'translateX(100%)';
+
+        setTimeout(() => {
+            if (messageElement.parentNode) {
+                messageElement.parentNode.removeChild(messageElement);
+            }
+        }, 300);
+    }
+
+    /**
+     * 清除所有訊息
+     */
+    clearAll() {
+        const messages = this.container.querySelectorAll('.message-item');
+        messages.forEach(message => this.hideMessage(message));
+    }
+
+    /**
+     * 取得 Bootstrap 類型
+     * @param {string} type 訊息類型
+     * @returns {string} Bootstrap 類型
+     */
+    getBootstrapType(type) {
+        const typeMap = {
+            'success': 'success',
+            'error': 'danger',
+            'warning': 'warning',
+            'info': 'info'
+        };
+        return typeMap[type] || 'info';
+    }
+
+    /**
+     * 取得圖示
+     * @param {string} type 訊息類型
+     * @returns {string} 圖示名稱
+     */
+    getIcon(type) {
+        const iconMap = {
+            'success': 'check-circle-fill',
+            'error': 'exclamation-triangle-fill',
+            'warning': 'exclamation-triangle-fill',
+            'info': 'info-circle-fill'
+        };
+        return iconMap[type] || 'info-circle-fill';
+    }
+}
+
+// ==================== 表單處理主類別 ====================
+
+/**
+ * 表單處理器主類別
+ */
+class FormHandler {
+    constructor(formElement, options = {}) {
+        this.form = formElement;
+        this.validator = new FormValidator(formElement);
+        this.ajax = new AjaxManager();
+        this.messageManager = new MessageManager();
+        this.options = {
+            validateOnBlur: true,
+            validateOnInput: false,
+            showSuccessMessage: true,
+            showErrorMessage: true,
+            ...options
+        };
+
+        this.init();
+    }
+
+    /**
+     * 初始化表單處理器
+     */
+    init() {
+        this.setupEventListeners();
+        this.setupValidation();
+    }
+
+    /**
+     * 設定事件監聽器
+     */
+    setupEventListeners() {
+        // 表單提交事件
+        this.form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleSubmit();
+        });
+
+        // 欄位驗證事件
+        if (this.options.validateOnBlur) {
+            this.form.addEventListener('blur', (e) => {
+                if (e.target.matches('input, select, textarea')) {
+                    this.validateField(e.target.name, e.target.value);
+                }
+            }, true);
+        }
+
+        if (this.options.validateOnInput) {
+            this.form.addEventListener('input', (e) => {
+                if (e.target.matches('input, select, textarea')) {
+                    this.debounce(() => {
+                        this.validateField(e.target.name, e.target.value);
+                    }, 300)();
+                }
+            });
+        }
+    }
+
+    /**
+     * 設定驗證規則
+     */
+    setupValidation() {
+        // 從 HTML 屬性自動設定驗證規則
+        const fields = this.form.querySelectorAll('[data-validate]');
+        fields.forEach(field => {
+            const rules = this.parseValidationRules(field);
+            if (rules.length > 0) {
+                this.validator.addRule(field.name, rules);
+            }
+        });
+    }
+
+    /**
+     * 解析驗證規則
+     * @param {HTMLElement} field 欄位元素
+     * @returns {Array} 驗證規則陣列
+     */
+    parseValidationRules(field) {
+        const rules = [];
+        const validateAttr = field.getAttribute('data-validate');
+        
+        if (!validateAttr) return rules;
+
+        const ruleStrings = validateAttr.split('|');
+        
+        ruleStrings.forEach(ruleString => {
+            const [type, params] = ruleString.split(':');
+            const rule = { type };
+
+            switch (type) {
+                case 'required':
+                    // 對於複選框，使用 checked 驗證
+                    if (field.type === 'checkbox') {
+                        rule.type = 'checked';
+                    }
+                    rules.push(rule);
+                    break;
+                case 'email':
+                    rules.push(rule);
+                    break;
+                case 'minLength':
+                    rule.params = { length: parseInt(params) };
+                    rules.push(rule);
+                    break;
+                case 'maxLength':
+                    rule.params = { length: parseInt(params) };
+                    rules.push(rule);
+                    break;
+                case 'pattern':
+                    rule.params = { regex: new RegExp(params) };
+                    rules.push(rule);
+                    break;
+            }
+        });
+
+        return rules;
+    }
+
+    /**
+     * 驗證欄位
+     * @param {string} fieldName 欄位名稱
+     * @param {any} value 欄位值
+     * @returns {boolean} 是否通過驗證
+     */
+    validateField(fieldName, value) {
+        return this.validator.validateField(fieldName, value);
+    }
+
+    /**
+     * 處理表單提交
+     */
+    async handleSubmit() {
+        try {
+            // 顯示載入狀態
+            this.setLoading(true);
+
+            // 驗證表單
+            if (!this.validator.validate()) {
+                this.setLoading(false);
+                if (this.options.showErrorMessage) {
+                    this.messageManager.showError('請檢查表單內容並修正錯誤');
+                }
+                return;
+            }
+
+            // 取得表單資料
+            const formData = this.getFormData();
+
+            // 取得提交函數名稱
+            const submitFunction = this.form.getAttribute('data-submit-function');
+            if (!submitFunction) {
+                throw new Error('未指定提交函數');
+            }
+
+            // 提交資料
+            const result = await this.ajax.post(submitFunction, formData);
+
+            // 處理成功回應
+            this.handleSuccess(result);
+
+        } catch (error) {
+            // 處理錯誤
+            this.handleError(error);
+        } finally {
+            // 隱藏載入狀態
+            this.setLoading(false);
+        }
+    }
+
+    /**
+     * 取得表單資料
+     * @returns {Object} 表單資料物件
+     */
+    getFormData() {
+        const formData = new FormData(this.form);
+        const data = {};
+
+        // 處理一般欄位
+        for (const [key, value] of formData.entries()) {
+            data[key] = value;
+        }
+
+        // 處理複選框（未勾選的複選框不會出現在 FormData 中）
+        const checkboxes = this.form.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(checkbox => {
+            if (checkbox.name) {
+                data[checkbox.name] = checkbox.checked;
+            }
+        });
+
+        return data;
+    }
+
+    /**
+     * 處理成功回應
+     * @param {Object} result 回應結果
+     */
+    handleSuccess(result) {
+        if (this.options.showSuccessMessage) {
+            const message = result.message || '操作成功完成';
+            this.messageManager.showSuccess(message);
+        }
+
+        // 觸發自定義成功事件
+        const event = new CustomEvent('formSuccess', { detail: result });
+        this.form.dispatchEvent(event);
+
+        // 重置表單（如果設定）
+        if (this.form.hasAttribute('data-reset-on-success')) {
+            this.resetForm();
+        }
+    }
+
+    /**
+     * 處理錯誤
+     * @param {Error} error 錯誤物件
+     */
+    handleError(error) {
+        console.error('表單提交錯誤:', error);
+
+        // 使用新的前端錯誤處理機制
+        if (typeof window.handleGASError === 'function') {
+            window.handleGASError(error, 'FormSubmission');
+        }
+
+        if (this.options.showErrorMessage) {
+            const message = error.message || '操作失敗，請稍後再試';
+            this.messageManager.showError(message);
+        }
+
+        // 觸發自定義錯誤事件
+        const event = new CustomEvent('formError', { detail: error });
+        this.form.dispatchEvent(event);
+    }
+
+    /**
+     * 設定載入狀態
+     * @param {boolean} loading 是否載入中
+     */
+    setLoading(loading) {
+        const submitButton = this.form.querySelector('[type="submit"]');
+        
+        if (loading) {
+            if (submitButton) {
+                submitButton.disabled = true;
+                submitButton.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>處理中...';
+            }
+            this.form.classList.add('loading');
+        } else {
+            if (submitButton) {
+                submitButton.disabled = false;
+                const originalText = submitButton.getAttribute('data-original-text') || '提交';
+                submitButton.innerHTML = originalText;
+            }
+            this.form.classList.remove('loading');
+        }
+    }
+
+    /**
+     * 重置表單
+     */
+    resetForm() {
+        this.form.reset();
+        this.validator.clearErrors();
+    }
+
+    /**
+     * 防抖函數
+     * @param {Function} func 要執行的函數
+     * @param {number} delay 延遲時間
+     * @returns {Function} 防抖後的函數
+     */
+    debounce(func, delay) {
+        let timeoutId;
+        return function (...args) {
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => func.apply(this, args), delay);
+        };
+    }
+}
+
+// ==================== 全域實例和工具函數 ====================
+
+// 建立全域實例
+const messageManager = new MessageManager();
+
+/**
+ * 初始化表單處理器
+ * @param {string|HTMLElement} formSelector 表單選擇器或元素
+ * @param {Object} options 選項
+ * @returns {FormHandler} 表單處理器實例
+ */
+function initFormHandler(formSelector, options = {}) {
+    const formElement = typeof formSelector === 'string' 
+        ? document.querySelector(formSelector) 
+        : formSelector;
+    
+    if (!formElement) {
+        throw new Error('找不到指定的表單元素');
+    }
+
+    return new FormHandler(formElement, options);
+}
+
+/**
+ * 快速顯示訊息的工具函數
+ */
+window.showSuccess = (message, options) => messageManager.showSuccess(message, options);
+window.showError = (message, options) => messageManager.showError(message, options);
+window.showWarning = (message, options) => messageManager.showWarning(message, options);
+window.showInfo = (message, options) => messageManager.showInfo(message, options);
+
+// 匯出到全域
+window.FormHandler = FormHandler;
+window.FormValidator = FormValidator;
+window.AjaxManager = AjaxManager;
+window.MessageManager = MessageManager;
+window.initFormHandler = initFormHandler;
+window.messageManager = messageManager;
+</script>

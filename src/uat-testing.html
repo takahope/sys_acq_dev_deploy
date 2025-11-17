@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UAT 測試</title>
+    <link rel="stylesheet" href="styles/common.css">
+    <style>
+        .uat-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .request-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .uat-form {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+        
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            background: #cce5ff;
+            color: #004085;
+        }
+        
+        .info-row {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        
+        .info-label {
+            font-weight: 500;
+            width: 120px;
+            color: #666;
+        }
+        
+        .info-value {
+            flex: 1;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="uat-container">
+        <h1>使用者驗收測試 (UAT)</h1>
+        
+        <div id="loadingContent" class="loading">
+            <div>載入中...</div>
+        </div>
+        
+        <div id="errorContent" class="error" style="display: none;">
+            <strong>錯誤：</strong><span id="errorMessage"></span>
+        </div>
+        
+        <div id="mainContent" style="display: none;">
+            <!-- 需求資訊 -->
+            <div class="request-info">
+                <h3>需求資訊</h3>
+                <div class="info-row">
+                    <div class="info-label">需求ID：</div>
+                    <div class="info-value" id="requestId">-</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">開發ID：</div>
+                    <div class="info-value" id="devId">-</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">狀態：</div>
+                    <div class="info-value">
+                        <span class="status-badge" id="status">開發測試完成</span>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">需求標題：</div>
+                    <div class="info-value" id="requestTitle">-</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">需求描述：</div>
+                    <div class="info-value" id="requestDescription">-</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">開發備註：</div>
+                    <div class="info-value" id="developmentNotes">-</div>
+                </div>
+            </div>
+            
+            <!-- UAT 表單 -->
+            <div class="uat-form">
+                <h3>系統需求測試及部署記錄 (TWHB-ISMS-004-046)</h3>
+                
+                <form id="uatForm">
+                    <div class="form-group">
+                        <label for="testEnvironment">測試環境：</label>
+                        <input type="text" id="testEnvironment" class="form-control" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="testScenarios">測試情境：</label>
+                        <textarea id="testScenarios" class="form-control" required 
+                                placeholder="請描述測試的情境和步驟"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="testResults">測試結果：</label>
+                        <textarea id="testResults" class="form-control" required 
+                                placeholder="請描述測試結果，包含功能是否符合需求"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="issuesFound">發現問題：</label>
+                        <textarea id="issuesFound" class="form-control" 
+                                placeholder="如有發現問題，請詳細描述（若無問題可留空）"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="recommendations">建議事項：</label>
+                        <textarea id="recommendations" class="form-control" 
+                                placeholder="對系統改善的建議（可選）"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="testConclusion">測試結論：</label>
+                        <select id="testConclusion" class="form-control" required>
+                            <option value="">請選擇測試結論</option>
+                            <option value="通過">通過 - 功能符合需求，可以部署</option>
+                            <option value="不通過">不通過 - 需要重新開發</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="failureReasonGroup" style="display: none;">
+                        <label for="failureReason">不通過原因：</label>
+                        <textarea id="failureReason" class="form-control" 
+                                placeholder="請詳細說明不通過的原因"></textarea>
+                    </div>
+                </form>
+                
+                <div class="btn-group">
+                    <a href="#" class="btn btn-secondary" onclick="goBack()">返回</a>
+                    <button class="btn btn-danger" onclick="submitUATResult('不通過')">測試不通過</button>
+                    <button class="btn btn-success" onclick="submitUATResult('通過')">測試通過</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 錯誤訊息對應表 -->
+    <?!= include('error-messages') ?>
+    
+    <!-- 前端錯誤處理器 -->
+    <?!= include('frontend-error-handler') ?>
+    
+    <!-- 共用函數庫 -->
+    <?!= include('common') ?>
+    <script>
+        let currentRequestId = '';
+        let requestData = null;
+        
+        // 頁面載入完成後執行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 從 URL 參數取得需求ID
+            const urlParams = new URLSearchParams(window.location.search);
+            currentRequestId = urlParams.get('requestId');
+            
+            if (!currentRequestId) {
+                showError('缺少需求ID參數');
+                return;
+            }
+            
+            loadRequestData();
+            
+            // 監聽測試結論變更
+            document.getElementById('testConclusion').addEventListener('change', function() {
+                const failureReasonGroup = document.getElementById('failureReasonGroup');
+                if (this.value === '不通過') {
+                    failureReasonGroup.style.display = 'block';
+                    document.getElementById('failureReason').required = true;
+                } else {
+                    failureReasonGroup.style.display = 'none';
+                    document.getElementById('failureReason').required = false;
+                }
+            });
+        });
+        
+        // 載入需求資料
+        function loadRequestData() {
+            google.script.run
+                .withSuccessHandler(onRequestDataLoaded)
+                .withFailureHandler(onError)
+                .getRequestDetails(currentRequestId);
+        }
+        
+        // 處理需求資料載入成功
+        function onRequestDataLoaded(data) {
+            if (!data) {
+                showError('找不到需求資料');
+                return;
+            }
+            
+            requestData = data;
+            
+            // 填入需求資訊
+            document.getElementById('requestId').textContent = data.request_id;
+            document.getElementById('devId').textContent = data.dev_id || '尚未分配';
+            document.getElementById('requestTitle').textContent = data.request_title || '未提供標題';
+            document.getElementById('requestDescription').textContent = data.request_description || '未提供描述';
+            document.getElementById('developmentNotes').textContent = data.development_notes || '無開發備註';
+            
+            // 顯示主要內容
+            document.getElementById('loadingContent').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'block';
+        }
+        
+        // 提交 UAT 結果
+        function submitUATResult(conclusion) {
+            // 驗證表單
+            const form = document.getElementById('uatForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+            
+            // 如果選擇不通過，確保有填寫原因
+            if (conclusion === '不通過') {
+                const failureReason = document.getElementById('failureReason').value.trim();
+                if (!failureReason) {
+                    alert('請填寫不通過原因');
+                    return;
+                }
+            }
+            
+            // 收集表單資料
+            const uatData = {
+                requestId: currentRequestId,
+                testEnvironment: document.getElementById('testEnvironment').value,
+                testScenarios: document.getElementById('testScenarios').value,
+                testResults: document.getElementById('testResults').value,
+                issuesFound: document.getElementById('issuesFound').value,
+                recommendations: document.getElementById('recommendations').value,
+                testConclusion: conclusion,
+                failureReason: conclusion === '不通過' ? document.getElementById('failureReason').value : '',
+                testDate: new Date().toISOString()
+            };
+            
+            // 確認提交
+            const confirmMessage = conclusion === '通過' 
+                ? '確定要提交測試通過結果嗎？系統將進入待部署狀態。'
+                : '確定要提交測試不通過結果嗎？需求將退回重新開發。';
+                
+            if (!confirm(confirmMessage)) {
+                return;
+            }
+            
+            // 提交到後端
+            google.script.run
+                .withSuccessHandler(onUATSubmitSuccess)
+                .withFailureHandler(onError)
+                .submitUATResult(uatData);
+        }
+        
+        // 處理 UAT 提交成功
+        function onUATSubmitSuccess(result) {
+            if (result.success) {
+                alert('UAT 測試結果已成功提交！');
+                // 返回我的申請頁面
+                window.location.href = window.location.origin + window.location.pathname + '?page=my-applications';
+            } else {
+                showError('提交失敗：' + result.error);
+            }
+        }
+        
+        // 返回上一頁
+        function goBack() {
+            window.location.href = window.location.origin + window.location.pathname + '?page=my-applications';
+        }
+        
+        // 處理錯誤
+        function onError(error) {
+            console.error('Error:', error);
+            showError('操作失敗：' + error.message);
+        }
+        
+        // 顯示錯誤訊息
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorContent').style.display = 'block';
+            document.getElementById('loadingContent').style.display = 'none';
+            document.getElementById('mainContent').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

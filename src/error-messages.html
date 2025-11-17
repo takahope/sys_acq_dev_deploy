@@ -1,0 +1,417 @@
+<script>
+/**
+ * 使用者友善的錯誤訊息對應表
+ * 將系統錯誤轉換為使用者容易理解的訊息
+ */
+
+// ==================== 錯誤訊息對應表 ====================
+
+/**
+ * 錯誤訊息對應表
+ */
+const ERROR_MESSAGES = {
+    // 認證相關錯誤
+    'AUTHENTICATION_ERROR': {
+        'default': '身份驗證失敗，請重新登入',
+        'user_not_logged_in': '您尚未登入，請先登入系統',
+        'session_expired': '登入已過期，請重新登入',
+        'invalid_credentials': '登入資訊無效，請檢查後重試'
+    },
+    
+    // 授權相關錯誤
+    'AUTHORIZATION_ERROR': {
+        'default': '您沒有執行此操作的權限',
+        'insufficient_permissions': '權限不足，請聯絡系統管理員',
+        'role_mismatch': '您的角色無法執行此操作',
+        'access_denied': '存取被拒絕，請確認您有適當的權限'
+    },
+    
+    // 驗證相關錯誤
+    'VALIDATION_ERROR': {
+        'default': '輸入的資料格式不正確',
+        'required_field': '此欄位為必填項目',
+        'invalid_email': '請輸入有效的電子郵件地址',
+        'invalid_format': '資料格式不正確',
+        'field_too_long': '輸入內容過長',
+        'field_too_short': '輸入內容過短',
+        'invalid_date': '請輸入有效的日期',
+        'invalid_number': '請輸入有效的數字'
+    },
+    
+    // 資料存取相關錯誤
+    'DATA_ACCESS_ERROR': {
+        'default': '資料存取發生錯誤，請稍後再試',
+        'database_connection_failed': '無法連接到資料庫，請稍後再試',
+        'record_not_found': '找不到指定的記錄',
+        'duplicate_record': '記錄已存在，無法重複建立',
+        'update_failed': '更新資料失敗，請稍後再試',
+        'delete_failed': '刪除資料失敗，請稍後再試',
+        'read_permission_denied': '沒有讀取權限',
+        'write_permission_denied': '沒有寫入權限'
+    },
+    
+    // 業務邏輯相關錯誤
+    'BUSINESS_LOGIC_ERROR': {
+        'default': '操作不符合業務規則',
+        'invalid_status_transition': '無效的狀態轉換',
+        'workflow_violation': '違反工作流程規則',
+        'business_rule_violation': '違反業務規則',
+        'operation_not_allowed': '目前狀態下不允許此操作',
+        'deadline_exceeded': '已超過截止時間',
+        'quota_exceeded': '已超過配額限制'
+    },
+    
+    // 網路相關錯誤
+    'NETWORK_ERROR': {
+        'default': '網路連線發生問題，請檢查網路後重試',
+        'connection_timeout': '連線逾時，請檢查網路連線',
+        'server_unavailable': '伺服器暫時無法使用，請稍後再試',
+        'request_failed': '請求失敗，請稍後再試',
+        'network_unreachable': '網路無法連接，請檢查網路設定'
+    },
+    
+    // 系統相關錯誤
+    'SYSTEM_ERROR': {
+        'default': '系統發生未預期的錯誤，請稍後再試',
+        'internal_server_error': '伺服器內部錯誤，請聯絡系統管理員',
+        'service_unavailable': '服務暫時無法使用，請稍後再試',
+        'maintenance_mode': '系統正在維護中，請稍後再試',
+        'resource_exhausted': '系統資源不足，請稍後再試'
+    },
+    
+    // 使用者輸入相關錯誤
+    'USER_INPUT_ERROR': {
+        'default': '輸入的資料有誤，請檢查後重新輸入',
+        'invalid_input': '輸入資料無效',
+        'malformed_data': '資料格式錯誤',
+        'unsupported_format': '不支援的資料格式',
+        'file_too_large': '檔案過大，請選擇較小的檔案',
+        'file_type_not_supported': '不支援的檔案類型'
+    }
+};
+
+/**
+ * 特定欄位的錯誤訊息
+ */
+const FIELD_ERROR_MESSAGES = {
+    'requester_email': {
+        'required': '請輸入申請人電子郵件',
+        'invalid_email': '請輸入有效的電子郵件地址'
+    },
+    'requester_name': {
+        'required': '請輸入申請人姓名',
+        'too_short': '姓名至少需要2個字元',
+        'too_long': '姓名不能超過50個字元'
+    },
+    'requester_unit': {
+        'required': '請輸入申請單位',
+        'too_long': '單位名稱不能超過100個字元'
+    },
+    'request_title': {
+        'required': '請輸入需求標題',
+        'too_short': '標題至少需要5個字元',
+        'too_long': '標題不能超過200個字元'
+    },
+    'request_description': {
+        'required': '請輸入需求描述',
+        'too_short': '描述至少需要10個字元',
+        'too_long': '描述不能超過2000個字元'
+    },
+    'business_justification': {
+        'required': '請輸入業務需求說明',
+        'too_short': '業務需求說明至少需要10個字元',
+        'too_long': '業務需求說明不能超過1000個字元'
+    },
+    'expected_completion': {
+        'required': '請選擇預期完成時間',
+        'invalid_date': '請選擇有效的日期',
+        'date_in_past': '預期完成時間不能是過去的日期'
+    },
+    'priority': {
+        'required': '請選擇優先順序',
+        'invalid_value': '請選擇有效的優先順序（高、中、低）'
+    }
+};
+
+/**
+ * 操作相關的錯誤訊息
+ */
+const OPERATION_ERROR_MESSAGES = {
+    'submit_request': {
+        'success': '需求已成功提交',
+        'validation_failed': '表單驗證失敗，請檢查輸入內容',
+        'submission_failed': '提交失敗，請稍後再試',
+        'duplicate_submission': '請勿重複提交'
+    },
+    'evaluate_request': {
+        'success': '需求評估已完成',
+        'evaluation_failed': '評估失敗，請稍後再試',
+        'invalid_status': '需求狀態不正確，無法進行評估',
+        'permission_denied': '您沒有評估此需求的權限'
+    },
+    'update_status': {
+        'success': '狀態更新成功',
+        'update_failed': '狀態更新失敗，請稍後再試',
+        'invalid_transition': '無效的狀態轉換',
+        'permission_denied': '您沒有更新此狀態的權限'
+    },
+    'perform_uat': {
+        'success': 'UAT 測試結果已記錄',
+        'test_failed': 'UAT 測試記錄失敗，請稍後再試',
+        'invalid_status': '需求狀態不正確，無法進行 UAT',
+        'permission_denied': '您沒有執行 UAT 的權限'
+    },
+    'deploy_system': {
+        'success': '系統部署已完成',
+        'deployment_failed': '部署失敗，請稍後再試',
+        'invalid_status': '需求狀態不正確，無法進行部署',
+        'permission_denied': '您沒有部署權限'
+    },
+    'final_confirmation': {
+        'success': '最終確認已完成，需求已結案',
+        'confirmation_failed': '最終確認失敗，請稍後再試',
+        'invalid_status': '需求狀態不正確，無法進行最終確認',
+        'permission_denied': '您沒有進行最終確認的權限'
+    }
+};
+
+// ==================== 錯誤訊息處理函數 ====================
+
+/**
+ * 錯誤訊息處理器
+ */
+class ErrorMessageHandler {
+    
+    /**
+     * 取得使用者友善的錯誤訊息
+     * @param {string} errorType 錯誤類型
+     * @param {string} errorCode 錯誤代碼
+     * @param {Object} context 上下文資訊
+     * @returns {string} 使用者友善的錯誤訊息
+     */
+    static getUserFriendlyMessage(errorType, errorCode = 'default', context = {}) {
+        try {
+            // 檢查是否有對應的錯誤類型
+            if (ERROR_MESSAGES[errorType]) {
+                const typeMessages = ERROR_MESSAGES[errorType];
+                
+                // 檢查是否有特定的錯誤代碼
+                if (typeMessages[errorCode]) {
+                    return typeMessages[errorCode];
+                }
+                
+                // 使用預設訊息
+                return typeMessages.default || '發生未知錯誤';
+            }
+            
+            // 沒有對應的錯誤類型，回傳通用訊息
+            return '系統發生錯誤，請稍後再試';
+            
+        } catch (error) {
+            console.error('取得錯誤訊息時發生錯誤:', error);
+            return '系統發生錯誤，請稍後再試';
+        }
+    }
+    
+    /**
+     * 取得欄位驗證錯誤訊息
+     * @param {string} fieldName 欄位名稱
+     * @param {string} validationType 驗證類型
+     * @param {any} value 欄位值
+     * @returns {string} 欄位錯誤訊息
+     */
+    static getFieldErrorMessage(fieldName, validationType, value = null) {
+        try {
+            // 檢查是否有特定欄位的錯誤訊息
+            if (FIELD_ERROR_MESSAGES[fieldName]) {
+                const fieldMessages = FIELD_ERROR_MESSAGES[fieldName];
+                
+                if (fieldMessages[validationType]) {
+                    return fieldMessages[validationType];
+                }
+            }
+            
+            // 使用通用的驗證錯誤訊息
+            const validationMessages = ERROR_MESSAGES.VALIDATION_ERROR;
+            return validationMessages[validationType] || validationMessages.default;
+            
+        } catch (error) {
+            console.error('取得欄位錯誤訊息時發生錯誤:', error);
+            return '欄位驗證失敗';
+        }
+    }
+    
+    /**
+     * 取得操作錯誤訊息
+     * @param {string} operation 操作類型
+     * @param {string} result 操作結果
+     * @param {Object} context 上下文資訊
+     * @returns {string} 操作錯誤訊息
+     */
+    static getOperationMessage(operation, result, context = {}) {
+        try {
+            if (OPERATION_ERROR_MESSAGES[operation]) {
+                const operationMessages = OPERATION_ERROR_MESSAGES[operation];
+                
+                if (operationMessages[result]) {
+                    return operationMessages[result];
+                }
+            }
+            
+            // 根據結果類型回傳通用訊息
+            if (result === 'success') {
+                return '操作成功完成';
+            } else if (result.includes('failed')) {
+                return '操作失敗，請稍後再試';
+            } else if (result.includes('permission')) {
+                return '您沒有執行此操作的權限';
+            }
+            
+            return '操作完成';
+            
+        } catch (error) {
+            console.error('取得操作訊息時發生錯誤:', error);
+            return '操作完成';
+        }
+    }
+    
+    /**
+     * 解析錯誤物件並回傳友善訊息
+     * @param {Error|Object} error 錯誤物件
+     * @returns {string} 使用者友善的錯誤訊息
+     */
+    static parseError(error) {
+        try {
+            if (!error) {
+                return '發生未知錯誤';
+            }
+            
+            // 如果是字串，直接回傳
+            if (typeof error === 'string') {
+                return error;
+            }
+            
+            // 如果有 type 屬性，使用錯誤類型對應
+            if (error.type) {
+                const errorCode = error.code || 'default';
+                return this.getUserFriendlyMessage(error.type, errorCode, error.context);
+            }
+            
+            // 如果有 message 屬性，檢查是否需要轉換
+            if (error.message) {
+                return this.translateTechnicalMessage(error.message);
+            }
+            
+            // 最後回傳通用錯誤訊息
+            return '系統發生錯誤，請稍後再試';
+            
+        } catch (parseError) {
+            console.error('解析錯誤時發生錯誤:', parseError);
+            return '系統發生錯誤，請稍後再試';
+        }
+    }
+    
+    /**
+     * 將技術性錯誤訊息轉換為使用者友善訊息
+     * @param {string} technicalMessage 技術性錯誤訊息
+     * @returns {string} 使用者友善的錯誤訊息
+     */
+    static translateTechnicalMessage(technicalMessage) {
+        const message = technicalMessage.toLowerCase();
+        
+        // 常見的技術性錯誤訊息對應
+        const translations = {
+            'network error': '網路連線發生問題，請檢查網路後重試',
+            'timeout': '操作逾時，請稍後再試',
+            'unauthorized': '您沒有執行此操作的權限',
+            'forbidden': '存取被拒絕',
+            'not found': '找不到指定的資源',
+            'internal server error': '伺服器內部錯誤，請聯絡系統管理員',
+            'service unavailable': '服務暫時無法使用，請稍後再試',
+            'bad request': '請求格式不正確',
+            'validation failed': '資料驗證失敗，請檢查輸入內容',
+            'database error': '資料庫錯誤，請稍後再試',
+            'connection failed': '連線失敗，請檢查網路連線'
+        };
+        
+        // 檢查是否有對應的翻譯
+        for (const [technical, friendly] of Object.entries(translations)) {
+            if (message.includes(technical)) {
+                return friendly;
+            }
+        }
+        
+        // 沒有對應的翻譯，回傳原始訊息（如果不是太技術性的話）
+        if (this.isTechnicalMessage(technicalMessage)) {
+            return '系統發生錯誤，請稍後再試';
+        }
+        
+        return technicalMessage;
+    }
+    
+    /**
+     * 判斷是否為技術性錯誤訊息
+     * @param {string} message 錯誤訊息
+     * @returns {boolean} 是否為技術性訊息
+     */
+    static isTechnicalMessage(message) {
+        const technicalKeywords = [
+            'stack trace',
+            'exception',
+            'null pointer',
+            'undefined',
+            'syntax error',
+            'reference error',
+            'type error',
+            'range error',
+            'eval error',
+            'uri error'
+        ];
+        
+        const lowerMessage = message.toLowerCase();
+        return technicalKeywords.some(keyword => lowerMessage.includes(keyword));
+    }
+}
+
+// ==================== 全域函數 ====================
+
+/**
+ * 取得使用者友善的錯誤訊息（全域函數）
+ * @param {Error|Object|string} error 錯誤物件或訊息
+ * @returns {string} 使用者友善的錯誤訊息
+ */
+function getUserFriendlyErrorMessage(error) {
+    return ErrorMessageHandler.parseError(error);
+}
+
+/**
+ * 取得欄位驗證錯誤訊息（全域函數）
+ * @param {string} fieldName 欄位名稱
+ * @param {string} validationType 驗證類型
+ * @param {any} value 欄位值
+ * @returns {string} 欄位錯誤訊息
+ */
+function getFieldValidationMessage(fieldName, validationType, value = null) {
+    return ErrorMessageHandler.getFieldErrorMessage(fieldName, validationType, value);
+}
+
+/**
+ * 取得操作結果訊息（全域函數）
+ * @param {string} operation 操作類型
+ * @param {string} result 操作結果
+ * @param {Object} context 上下文資訊
+ * @returns {string} 操作結果訊息
+ */
+function getOperationResultMessage(operation, result, context = {}) {
+    return ErrorMessageHandler.getOperationMessage(operation, result, context);
+}
+
+// 匯出到全域
+window.ErrorMessageHandler = ErrorMessageHandler;
+window.getUserFriendlyErrorMessage = getUserFriendlyErrorMessage;
+window.getFieldValidationMessage = getFieldValidationMessage;
+window.getOperationResultMessage = getOperationResultMessage;
+window.ERROR_MESSAGES = ERROR_MESSAGES;
+window.FIELD_ERROR_MESSAGES = FIELD_ERROR_MESSAGES;
+window.OPERATION_ERROR_MESSAGES = OPERATION_ERROR_MESSAGES;
+</script>
